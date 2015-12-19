@@ -6,7 +6,7 @@ CFLAGS+= -Wall
 CXXFLAGS+= -Wall
 LDFLAGS+=
 
-SOURCES=main.c gpio.c
+SOURCES=main.c gpio.c log.c
 
 OBJECTS=$(SOURCES:.c=.o)
 
