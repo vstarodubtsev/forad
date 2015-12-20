@@ -1,18 +1,20 @@
 #ifndef BOARD_H_
 #define BOARD_H_
+#include <termios.h>
 
 //uarts
 #define RFID_DEV	"/dev/ttySP4"
-#define RFID_BAUD	115200
+#define RFID_BAUD	B115200
 
 #define DISP_DEV	"/dev/ttySP2"
-#define DISP_BAUD	9600
+#define DISP_BAUD	B9600
 
 #define J1772_DEV	"/dev/ttySP0"
-#define J1772_BAUD	38400
+//#define J1772_DEV	"/dev/ttyUSB0"
+#define J1772_BAUD	B38400
 
 #define MODEM_DEV	"/dev/ttySP1"
-#define RFID_BAUD	115200
+#define MODEM_BAUD	B115200
 
 //gpio outputs
 //NUM = bank*32 + num

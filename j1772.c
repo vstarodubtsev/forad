@@ -1,0 +1,110 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "serial.h"
+#include "log.h"
+#include "j1772.h"
+
+volatile unsigned long int watt_counter;
+volatile enum j1772_state_t cur_state;
+volatile unsigned int state_changed;
+
+
+int is_door_open(void)
+{
+	if (cur_state == j1772_st_Z)
+		return 1;
+	else
+		return 0;
+}
+
+enum j1772_state_t j1772_get_state(int* changed)
+{
+	if (changed) {
+		if (state_changed)
+			*changed = 1;
+		else
+			*changed = 0;
+	}
+
+	state_changed = 0;
+
+	return cur_state;
+}
+
+unsigned long int get_watt_counter(unsigned long int offset)
+{
+	if (offset > watt_counter)
+		return 0;
+
+	return watt_counter - offset;
+}
+
+int parce_j1772_responce(char * responce)
+{
+	int i, val;
+	char* eq;
+
+	int len = strlen(responce);
+
+	if (!len)
+		return -1;
+
+	//find message start
+	char* pos = strchr(responce, '[');
+
+	if (!pos)
+		return -1;
+
+	char* flag = pos+1;
+
+	//find message end
+	char* posend = strchr(responce, '\n');
+
+	if (!posend)
+		return -1;
+
+	posend[0] = 0;
+
+	switch (flag[0]) {
+
+	case J1772_WATT_FLAG:
+		//[W]counter=0\n\r
+		eq = strchr(pos, '=');
+
+		if (!eq)
+			return -1;
+
+		if (eq >= posend)
+			return -1;
+
+		watt_counter = strtoul(eq+1, NULL, 10);
+
+		syslog(LOG_INFO, "j1772 watt: %lu\n", watt_counter);
+	break;
+
+	case J1772_CHANGE_FLAG:
+		state_changed++;
+	case J1772_PERIODIC_FLAG:
+		//[P]1_unpluged\n\r
+
+		val = (int)(pos[3] - '0');
+
+		//check range
+		if (val < j1772_st_Z || val > j1772_st_F)
+			return -1;
+
+		syslog(LOG_INFO, "j1772 val: %d\n", val);
+
+		cur_state = (enum j1772_state_t)val;
+	break;
+
+	case J1772_START_FLAG:
+		;//hello message and unexpected reboot
+	break;
+
+	}
+
+	return 0;
+}

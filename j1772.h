@@ -12,4 +12,16 @@ enum   j1772_state_t {  //              Hi  Low     Freq    Message
 		j1772_st_F      //Unk.Error     N/A -12     N/A     6_unknown error
 };
 
+#define J1772_WATT_FLAG        'W'
+#define J1772_CHANGE_FLAG      'C'
+#define J1772_PERIODIC_FLAG    'P'
+#define J1772_START_FLAG       'S'
+
+
+extern int parce_j1772_responce(char * responce);
+
+extern enum j1772_state_t j1772_get_state(int *changed);
+extern unsigned long int get_watt_counter(unsigned long int offset);
+extern int is_door_open(void);
+
 #endif //J1772_H_

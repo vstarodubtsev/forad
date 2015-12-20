@@ -1,12 +1,14 @@
 CС?=gcc
 CXX?=g++
 
-CFLAGS+= -Wall
-#CFLAGS+= -Wextra
+CFLAGS+= -Wall -Wno-unused
+CFLAGS+= -Wextra
 CXXFLAGS+= -Wall
 LDFLAGS+=
 
-SOURCES=main.c gpio.c log.c
+#CFLAGS+= -DPC_BUILD
+
+SOURCES=main.c gpio.c log.c serial.c j1772.c
 
 OBJECTS=$(SOURCES:.c=.o)
 
