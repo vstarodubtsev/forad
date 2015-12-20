@@ -17,11 +17,14 @@ enum   j1772_state_t {  //              Hi  Low     Freq    Message
 #define J1772_PERIODIC_FLAG    'P'
 #define J1772_START_FLAG       'S'
 
+#define J1772_WAIT_DELAY_MS		2000
 
 extern int parce_j1772_responce(char * responce);
 
 extern enum j1772_state_t j1772_get_state(int *changed);
-extern unsigned long int get_watt_counter(unsigned long int offset);
+extern unsigned long int get_watt_counter(unsigned long int offset, int* changed);
 extern int is_door_open(void);
+
+extern void* j1772_poll_thread(void *arg);
 
 #endif //J1772_H_

@@ -5,8 +5,11 @@
 #include "serial.h"
 #include "log.h"
 #include "j1772.h"
+#include "serial.h"
+#include "board.h"
 
 volatile unsigned long int watt_counter;
+unsigned long int last_captured;
 volatile enum j1772_state_t cur_state;
 volatile unsigned int state_changed;
 
@@ -33,8 +36,18 @@ enum j1772_state_t j1772_get_state(int* changed)
 	return cur_state;
 }
 
-unsigned long int get_watt_counter(unsigned long int offset)
+unsigned long int get_watt_counter(unsigned long int offset, int* changed)
 {
+	if (changed)
+	{
+		if (last_captured != watt_counter)
+			*changed = 1;
+		else
+			*changed = 0;
+	}
+
+	last_captured = watt_counter;
+
 	if (offset > watt_counter)
 		return 0;
 
@@ -81,7 +94,7 @@ int parce_j1772_responce(char * responce)
 
 		watt_counter = strtoul(eq+1, NULL, 10);
 
-		syslog(LOG_INFO, "j1772 watt: %lu\n", watt_counter);
+		//syslog(LOG_INFO, "j1772 watt: %lu\n", watt_counter);
 	break;
 
 	case J1772_CHANGE_FLAG:
@@ -95,7 +108,7 @@ int parce_j1772_responce(char * responce)
 		if (val < j1772_st_Z || val > j1772_st_F)
 			return -1;
 
-		syslog(LOG_INFO, "j1772 val: %d\n", val);
+		//syslog(LOG_INFO, "j1772 val: %d\n", val);
 
 		cur_state = (enum j1772_state_t)val;
 	break;
@@ -108,3 +121,31 @@ int parce_j1772_responce(char * responce)
 
 	return 0;
 }
+
+void* j1772_poll_thread(void *arg)
+{
+	char buf[96];
+	int ret;
+
+	int j1772_fd = open_port(J1772_DEV, J1772_BAUD);
+
+	if (j1772_fd == -1)
+		return NULL;
+
+	while (1) {
+
+		ret = read_port_no_request(j1772_fd, buf, 96, NULL, J1772_WAIT_DELAY_MS);
+
+		if (ret <= 0)
+			continue;
+
+		//syslog(LOG_INFO, "raw %d: %s \n", ret, buf);
+
+		if (parce_j1772_responce(buf))
+			syslog(LOG_ERR, "j1772 parcer failed\n");
+
+	}
+
+	return NULL;
+}
+

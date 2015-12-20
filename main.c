@@ -3,11 +3,13 @@
 #include <unistd.h>
 #include <string.h>
 #include <errno.h>
+#include <pthread.h>
 #include "board.h"
 #include "gpio.h"
 #include "log.h"
 #include "serial.h"
 #include "j1772.h"
+
 
 #define PID_FILE "/var/run/forad.pid"
 
@@ -38,31 +40,28 @@ int main(int argc, char *argv[])
 
 	DPRINTF(LOG_INFO, "forad started");
 
-	int j1772_fd = open_port(J1772_DEV, J1772_BAUD);
-
-	if (j1772_fd == -1)
-		goto exit;
+	pthread_t j1772_thread;
+	int result = pthread_create(&j1772_thread, NULL, j1772_poll_thread, NULL);
+	if (result != 0) {
+		syslog(LOG_INFO, "Creating j1772 thread %s", strerror(errno));
+		return EXIT_FAILURE;
+	}
 
 	while(1) {
-		char buf[96];
-		int ret = read_port_no_request(j1772_fd, buf, 96, NULL, 2000);
-
-		if (ret <= 0)
-			continue;
-
-		//syslog(LOG_INFO, "raw %d: %s \n", ret, buf);
-
-		if (parce_j1772_responce(buf))
-			syslog(LOG_ERR, "j1772 parcer failed\n");
-
-		int changed;
+		int changed = 0;
+		int watt_changed = 0;
 		int state = (int)j1772_get_state(&changed);
+		unsigned long int watt = get_watt_counter(0, &watt_changed);
 
-		syslog(LOG_INFO, "door %d: w=%lu, st%d changed%d\n", is_door_open(), get_watt_counter(0), state, changed);
+		if (changed || watt_changed)
+			syslog(LOG_INFO, "door %d: w=%lu, st%d changed%d %d\n", is_door_open(), watt, state, changed, watt_changed);
 
+		usleep(500000);
 	}
 
 exit:
+	pthread_join(j1772_thread, NULL);
+
 	DPRINTF(LOG_INFO, "forad exit");
 	//unlink(PID_FILE);
 	exit(0);

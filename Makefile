@@ -1,7 +1,7 @@
 CС?=gcc
 CXX?=g++
 
-CFLAGS+= -Wall -Wno-unused
+CFLAGS+= -Wall -Wno-unused -D_REENTERANT
 CFLAGS+= -Wextra
 CXXFLAGS+= -Wall
 LDFLAGS+=
@@ -17,7 +17,7 @@ EXECUTABLE=forad
 all: $(SOURCES) $(EXECUTABLE)
 
 $(EXECUTABLE): $(OBJECTS)
-	$(CС) $(LDFLAGS) $(OBJECTS) -o $@
+	$(CС) $(LDFLAGS) $(OBJECTS) -o $@ -lpthread
 
 .c.o:
 	$(CС) -c $(CFLAGS) $< -o $@
