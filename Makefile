@@ -1,8 +1,8 @@
-CС?=gcc
+CC?=gcc
 CXX?=g++
 
-CFLAGS+= -Wall -Wno-unused -D_REENTERANT
-CFLAGS+= -Wextra
+CFLAGS += -Wall -Wno-unused -D_REENTERANT
+CFLAGS += -Wextra
 CXXFLAGS+= -Wall
 LDFLAGS+=
 
@@ -17,15 +17,15 @@ EXECUTABLE=forad
 all: $(SOURCES) $(EXECUTABLE)
 
 $(EXECUTABLE): $(OBJECTS)
-	$(CС) $(LDFLAGS) $(OBJECTS) -o $@ -lpthread
+	$(CC) $(LDFLAGS) $(OBJECTS) -o $@ -lpthread
 
 .c.o:
-	$(CС) -c $(CFLAGS) $< -o $@
+	$(CC) -c $(CFLAGS) $< -o $@
 
 #.cpp.o:
 #	$(CXX) -c $(CXXFLAGS) $< -o $@
 
 clean:
-	$(RM) *.o $(EXECUTABLE)
+	$(RM) *.o $(EXECUTABLE) .stamp_built .stamp_target_installed
 
 .PHONY: clean all
