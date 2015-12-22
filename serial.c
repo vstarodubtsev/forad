@@ -1,13 +1,4 @@
-#include <stdio.h>
-#include <string.h>
-#include <unistd.h>
-#include <fcntl.h>
-#include <errno.h>
-#include <termios.h>
-#include <time.h>
-#include <poll.h>
-#include "serial.h"
-#include "log.h"
+#include "main.h"
 
 int open_port(const char* portname, speed_t baudrate)
 {
@@ -25,6 +16,13 @@ int open_port(const char* portname, speed_t baudrate)
 	return(fd);
 }
 
+int close_port(int fd)
+{
+	if (fd != -1)
+		return close(fd);
+	else
+		return 0;
+}
 
 int configure_port(int fd, speed_t baudrate)
 {
@@ -44,9 +42,9 @@ int configure_port(int fd, speed_t baudrate)
 	return 0;
 }
 
-int query_port_no_responce(int fd, const char * message)
+int query_port_no_responce(int fd, const char * message, int len)
 {
-	return write(fd, message, strlen(message));
+	return write(fd, message, len);
 }
 
 int query_port(int fd, const char* request, char* responce, int size, int timeout)

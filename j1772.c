@@ -1,18 +1,11 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
-#include "serial.h"
-#include "log.h"
-#include "j1772.h"
-#include "serial.h"
-#include "board.h"
+#include "main.h"
 
 volatile unsigned long int watt_counter;
 unsigned long int last_captured;
 volatile enum j1772_state_t cur_state;
 volatile unsigned int state_changed;
 
+static pthread_t j1772_thread;
 
 int is_door_open(void)
 {
@@ -122,6 +115,22 @@ int parce_j1772_responce(char * responce)
 	return 0;
 }
 
+int j1772_thread_create(void)
+{
+	int result = pthread_create(&j1772_thread, NULL, j1772_poll_thread, NULL);
+	if (result != 0) {
+		syslog(LOG_INFO, "Creating j1772 thread %s", strerror(errno));
+		return -1;
+	}
+
+	return 0;
+}
+
+int j1772_thread_stop(void)
+{
+	return pthread_join(j1772_thread, NULL);
+}
+
 void* j1772_poll_thread(void *arg)
 {
 	char buf[96];
@@ -142,9 +151,11 @@ void* j1772_poll_thread(void *arg)
 		//syslog(LOG_INFO, "raw %d: %s \n", ret, buf);
 
 		if (parce_j1772_responce(buf))
-			syslog(LOG_ERR, "j1772 parcer failed\n");
+			syslog(LOG_ERR, "j1772 parcer failed [%s]\n", buf);
 
 	}
+
+	close_port(j1772_fd);
 
 	return NULL;
 }

@@ -1,0 +1,24 @@
+#ifndef DISPLAY_H_
+#define DISPLAY_H_
+
+#define BLANK_SYMBOL   0x3E
+#define DISP_BUF_SIZE  40
+
+extern char oled_start[DISP_BUF_SIZE];
+extern char oled_close_door[DISP_BUF_SIZE];
+extern char oled_rfid_ok_id[DISP_BUF_SIZE];
+extern char oled_rfid_deny[DISP_BUF_SIZE];
+extern char oled_connect_cable[DISP_BUF_SIZE];
+extern char oled_disconnect_cable[DISP_BUF_SIZE];
+extern char oled_charge_finished[DISP_BUF_SIZE];
+extern char oled_watts_below10[DISP_BUF_SIZE];
+extern char oled_watts_above10[DISP_BUF_SIZE];
+extern char oled_date_time[DISP_BUF_SIZE];
+
+extern int   display_set_buf(const char* buf, int actual_size);
+
+extern int   display_thread_create(void);
+extern int   display_thread_stop(void);
+extern void* display_put_thread(void *arg);
+
+#endif //DISPLAY_H_

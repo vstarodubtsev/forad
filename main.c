@@ -1,17 +1,4 @@
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <errno.h>
-#include <pthread.h>
-#include "board.h"
-#include "gpio.h"
-#include "log.h"
-#include "serial.h"
-#include "j1772.h"
-
-
-#define PID_FILE "/var/run/forad.pid"
+#include "main.h"
 
 static void start_daemon(void)
 {
@@ -40,12 +27,9 @@ int main(int argc, char *argv[])
 
 	DPRINTF(LOG_INFO, "forad started");
 
-	pthread_t j1772_thread;
-	int result = pthread_create(&j1772_thread, NULL, j1772_poll_thread, NULL);
-	if (result != 0) {
-		syslog(LOG_INFO, "Creating j1772 thread %s", strerror(errno));
-		return EXIT_FAILURE;
-	}
+#if 0
+	if (j1772_thread_create())
+		return -1;
 
 	while(1) {
 		int changed = 0;
@@ -58,9 +42,41 @@ int main(int argc, char *argv[])
 
 		usleep(500000);
 	}
+#endif
+
+	if (display_thread_create())
+		return -1;
+
+	sleep(2);
+
+	while(1) {
+		display_set_buf(oled_start, strlen(oled_start));
+		sleep(5);
+		display_set_buf(oled_close_door, strlen(oled_close_door));
+		sleep(5);
+		display_set_buf(oled_rfid_ok_id, strlen(oled_rfid_ok_id));
+		sleep(5);
+		display_set_buf(oled_rfid_deny, strlen(oled_rfid_deny));
+		sleep(5);
+		display_set_buf(oled_connect_cable, strlen(oled_connect_cable));
+		sleep(5);
+		display_set_buf(oled_disconnect_cable, strlen(oled_disconnect_cable));
+		sleep(5);
+		display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
+		sleep(5);
+		display_set_buf(oled_watts_below10, strlen(oled_watts_below10));
+		sleep(5);
+		display_set_buf(oled_watts_above10, strlen(oled_watts_above10));
+		sleep(5);
+		display_set_buf(oled_date_time, strlen(oled_date_time));
+		sleep(5);
+
+	}
+
 
 exit:
-	pthread_join(j1772_thread, NULL);
+	j1772_thread_stop();
+	display_thread_stop();
 
 	DPRINTF(LOG_INFO, "forad exit");
 	//unlink(PID_FILE);
