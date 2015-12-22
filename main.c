@@ -20,6 +20,12 @@ static void start_daemon(void)
 	}
 }
 
+void on_rfid_card(int rfid_id)
+{
+	syslog(LOG_INFO, "rfid_card 0x%08x", rfid_id);
+}
+
+
 int main(int argc, char *argv[])
 {
 	log_init(1);
@@ -27,7 +33,7 @@ int main(int argc, char *argv[])
 
 	DPRINTF(LOG_INFO, "forad started");
 
-#if 0
+#if 0	//j1772 test
 	if (j1772_thread_create())
 		return -1;
 
@@ -44,6 +50,7 @@ int main(int argc, char *argv[])
 	}
 #endif
 
+#if 0	//display test
 	if (display_thread_create())
 		return -1;
 
@@ -72,11 +79,21 @@ int main(int argc, char *argv[])
 		sleep(5);
 
 	}
+#endif
 
+#if 1 //rfid test
+	if (rfid_thread_create())
+		return -1;
+
+	while(1) {
+		sleep(1); //do nothing
+	}
+#endif
 
 exit:
 	j1772_thread_stop();
 	display_thread_stop();
+	rfid_thread_stop();
 
 	DPRINTF(LOG_INFO, "forad exit");
 	//unlink(PID_FILE);

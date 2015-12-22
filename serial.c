@@ -44,12 +44,22 @@ int configure_port(int fd, speed_t baudrate)
 
 int query_port_no_responce(int fd, const char * message, int len)
 {
-	return write(fd, message, len);
+	return write(fd, message, len); //TODO err msg
 }
 
-int query_port(int fd, const char* request, char* responce, int size, int timeout)
+int query_port(int fd, const char* req, int req_size, char* resp, int resp_size, ssize_t* bytes_read, int timeout_ms)
 {
-	//TODO
+	int send_ret = query_port_no_responce(fd, req, req_size);
+
+	if (send_ret == -1) {
+		sleep(1); //prevent infloop
+		return -1;
+	}
+
+	return read_port_no_request(fd, resp, resp_size, bytes_read, timeout_ms);
+
+	//TODO  err msg
+
 	return 0;
 }
 
