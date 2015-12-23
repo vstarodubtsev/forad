@@ -48,7 +48,7 @@ int main(int argc, char *argv[])
 
 		usleep(500000);
 	}
-#endif
+#endif //j1772 test
 
 #if 0	//display test
 	if (display_thread_create())
@@ -79,22 +79,40 @@ int main(int argc, char *argv[])
 		sleep(5);
 
 	}
-#endif
+#endif //display test
 
-#if 1 //rfid test
+#if 0 //rfid test
 	if (rfid_thread_create())
 		return -1;
 
 	while(1) {
 		sleep(1); //do nothing
 	}
-#endif
+#endif //rfid test
+
+#if 1 //leds test
+	if (leds_thread_create())
+		return -1;
+
+	int mode = 0;
+	while (1) {
+
+		if (mode < LEDS_MAX)
+			mode++;
+		else
+			mode = 0;
+
+		leds_set_mode((enum leds_state_t)mode);
+
+		sleep(10);
+	}
+#endif //leds test
 
 exit:
 	j1772_thread_stop();
 	display_thread_stop();
 	rfid_thread_stop();
-
+	leds_thread_stop();
 	DPRINTF(LOG_INFO, "forad exit");
 	//unlink(PID_FILE);
 	exit(0);

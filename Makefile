@@ -7,7 +7,7 @@ LDFLAGS+=
 
 #CFLAGS+= -DPC_BUILD
 
-SOURCES=main.c gpio.c log.c serial.c j1772.c display.c rfid.c
+SOURCES=main.c gpio.c log.c serial.c j1772.c display.c rfid.c led.c
 
 OBJECTS=$(SOURCES:.c=.o)
 

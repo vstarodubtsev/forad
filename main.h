@@ -17,6 +17,7 @@
 #include "j1772.h"
 #include "display.h"
 #include "rfid.h"
+#include "led.h"
 
 
 #define PID_FILE "/var/run/forad.pid"
