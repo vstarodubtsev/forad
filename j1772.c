@@ -66,10 +66,12 @@ int parce_j1772_responce(char * responce)
 	char* flag = pos+1;
 
 	//find message end
-	char* posend = strchr(responce, '\n');
+	char* posend = strchr(pos, '\n');
 
-	if (!posend)
-		return -1;
+	if (!posend) {
+		//syslog(LOG_ERR, "no end of packet j1772");
+		return -2;
+	}
 
 	posend[0] = 0;
 
@@ -135,7 +137,8 @@ void* j1772_poll_thread(void *arg)
 {
 	char buf[96];
 	int ret;
-
+	ssize_t bytes_read;
+	int offset = 0;
 	int j1772_fd = open_port(J1772_DEV, J1772_BAUD);
 
 	if (j1772_fd == -1)
@@ -143,16 +146,21 @@ void* j1772_poll_thread(void *arg)
 
 	while (1) {
 
-		ret = read_port_no_request(j1772_fd, buf, 96, NULL, J1772_WAIT_DELAY_MS);
+		ret = read_port_no_request(j1772_fd, buf+offset, sizeof(buf)-offset, &bytes_read, J1772_WAIT_DELAY_MS);
 
 		if (ret <= 0)
 			continue;
 
-		//syslog(LOG_INFO, "raw %d: %s \n", ret, buf);
+		buf[offset + bytes_read] = 0;
 
-		if (parce_j1772_responce(buf))
-			syslog(LOG_ERR, "j1772 parcer failed [%s]\n", buf);
+		//syslog(LOG_INFO, "raw %d: %s \n", bytes_read, buf + offset);
 
+		if (parce_j1772_responce(buf)) {
+			//syslog(LOG_ERR, "j1772 parcer failed [%s]\n", buf);
+			offset=bytes_read;
+		} else {
+			offset=0;
+		}
 	}
 
 	close_port(j1772_fd);
