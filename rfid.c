@@ -169,6 +169,12 @@ static int parce_select_card_responce (void)
 	return 0;
 }
 
+unsigned int get_latest_rfid(void)
+{
+	return latest_rfid_id;
+}
+
+
 int rfid_thread_create(void)
 {
 	int result = pthread_create(&rfid_thread, NULL, rfid_poll_thread, NULL);

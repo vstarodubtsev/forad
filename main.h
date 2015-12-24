@@ -35,6 +35,6 @@ enum   main_state_t {
 		st_charge_finish
 };
 
-extern void on_rfid_card(int rfid_id);
+extern void on_rfid_card(unsigned int rfid_id);
 
 #endif //MAIN_H_

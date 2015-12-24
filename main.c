@@ -22,9 +22,9 @@ static void start_daemon(void)
 	}
 }
 
-void on_rfid_card(int rfid_id)
+void on_rfid_card(unsigned int rfid_id)
 {
-	syslog(LOG_INFO, "rfid_card 0x%08x", rfid_id);
+	//syslog(LOG_INFO, "rfid_card 0x%08x", rfid_id);
 	if ( state == st_wait_rfid ) {
 
 		state = st_show_rfid;
@@ -96,6 +96,23 @@ int print_time(void)
 	return 0;
 }
 
+void print_rfid_uid(unsigned int rfid_id, char* msgbuf)
+{
+	int i;
+	for (i = 0; i < 8; i++) {
+		unsigned char symbol = rfid_id & 0xF;
+		rfid_id >>=4;
+		if (symbol >= 10)
+			symbol = symbol + 0x37; //0x41
+		else
+			symbol = symbol + 0x26;
+
+		msgbuf[(7-i)+31] = symbol;
+	}
+
+	display_set_buf(msgbuf, strlen(msgbuf));
+}
+
 
 int main(int argc, char *argv[])
 {
@@ -156,9 +173,9 @@ int main(int argc, char *argv[])
 
 		case st_show_rfid:
 			leds_set_mode(LEDS_GREEN_BLINK);
-			display_set_buf(oled_rfid_ok_id, strlen(oled_rfid_ok_id));
+			print_rfid_uid(get_latest_rfid(), oled_rfid_ok_id);
 
-			if (periods++ > 10) {
+			if (periods++ > 20) {
 				periods = 0;
 				syslog(LOG_INFO, "st_show_rfid => st_wait_door_open");
 				state = st_wait_door_open;
