@@ -159,6 +159,8 @@ static int parce_select_card_responce (void)
 		latest_rfid_id |= rfid_rx_buf[6] << 8;
 		latest_rfid_id |= rfid_rx_buf[7];
 
+		on_rfid_card(latest_rfid_id);
+
 	} else {
 		syslog(LOG_ERR, "unexpected status 0x%02x", status);
 		return -1;
@@ -207,11 +209,11 @@ void* rfid_poll_thread(void *arg)
 			continue;
 		}
 
-		package_hexdump((char*)rfid_rx_buf, bytes_read);
+		//package_hexdump((char*)rfid_rx_buf, bytes_read);
 
 		parce_select_card_responce();
 
-		syslog(LOG_INFO, "rfig ret[%ld] 0x%08x", bytes_read, latest_rfid_id);
+		//syslog(LOG_INFO, "rfid ret[%d] 0x%08x", bytes_read, latest_rfid_id);
 
 	}
 

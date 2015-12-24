@@ -22,4 +22,19 @@
 
 #define PID_FILE "/var/run/forad.pid"
 
+
+//states
+enum   main_state_t {
+		st_hello = 0,
+		st_wait_rfid,
+		st_show_rfid,
+		st_wait_door_open,
+		st_wait_door_close,
+		st_charge,
+		st_wait_door_open_after_charge,
+		st_charge_finish
+};
+
+extern void on_rfid_card(int rfid_id);
+
 #endif //MAIN_H_

@@ -14,6 +14,7 @@ OBJECTS=$(SOURCES:.c=.o)
 EXECUTABLE=forad
 
 all: $(SOURCES) $(EXECUTABLE)
+	cp $(EXECUTABLE) /srv/tftp/
 
 $(EXECUTABLE): $(OBJECTS)
 	$(CC) $(LDFLAGS) $(OBJECTS) -o $@ -lpthread
