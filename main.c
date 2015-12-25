@@ -44,6 +44,8 @@ int check_gpio_defaults (void)
 {
 	gpio_write(PHASE3_SW, GPIO_LOW);
 	gpio_write(PHASE1_SW, GPIO_LOW);
+
+	return 0;
 }
 
 
@@ -187,7 +189,7 @@ void print_watts(void)
 int main(int argc, char *argv[])
 {
 	log_init(1);
-	//start_daemon();
+	start_daemon();
 
 	check_gpio_defaults ();
 
@@ -380,7 +382,7 @@ exit:
 	rfid_thread_stop();
 	leds_thread_stop();
 	DPRINTF(LOG_INFO, "forad exit");
-	//unlink(PID_FILE);
+	unlink(PID_FILE);
 	exit(0);
 	return 0;
 }
