@@ -32,19 +32,60 @@ void on_rfid_card(unsigned int rfid_id)
 	}
 
 	if ( state == st_charge ) {
-
-		state = st_wait_door_open_after_charge; //wait door open after charge
+		gpio_write(PHASE3_SW, GPIO_LOW);
+		gpio_write(PHASE1_SW, GPIO_LOW);
+		state = st_wait_door_open_after_charge;
 		syslog(LOG_INFO, "rfid_card accepted on st_charge => st_wait_door_open_after_charge 0x%08x", rfid_id);
 	}
 
 }
 
+int check_gpio_defaults (void)
+{
+	gpio_write(PHASE3_SW, GPIO_LOW);
+	gpio_write(PHASE1_SW, GPIO_LOW);
+}
+
 
 int perform_selftest(void)
 {
-	//check door
-	//check power
-	//check switches
+#if 0
+	if (0 == gpio_read(POWER_PIN)) {
+		display_set_buf(oled_no_power, strlen(oled_no_power));
+		leds_set_mode(LEDS_RED_BLINK);
+		return -1;
+	}
+#endif
+
+	if ( is_door_open()
+//	    || 0 == gpio_read(DOOR_PIN) //useless
+	   )
+	{
+		display_set_buf(oled_close_door, strlen(oled_close_door));
+		leds_set_mode(LEDS_RED_BLINK);
+		return -2;
+	}
+
+	if (0 == gpio_read(PHASE3_PIN)) {
+		display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
+		leds_set_mode(LEDS_RED_BLINK);
+		return -3;
+	}
+
+	if (0 == gpio_read(PHASE1_PIN)) {
+		display_set_buf(oled_no_1phase, strlen(oled_no_1phase));
+		leds_set_mode(LEDS_RED_BLINK);
+		return -4;
+	}
+
+#if 0
+	if (0 == gpio_read(SOCKET_PIN)) {
+		display_set_buf(oled_3phase_not_blocked, strlen(oled_3phase_not_blocked));
+		leds_set_mode(LEDS_RED_BLINK);
+		return -5;
+	}
+#endif
+
 	return 0;
 }
 
@@ -113,15 +154,45 @@ void print_rfid_uid(unsigned int rfid_id, char* msgbuf)
 	display_set_buf(msgbuf, strlen(msgbuf));
 }
 
+#define PULSES_PER_KWH    1600
+#define PULSES_PER_10WH   16
+
+void print_watts(void)
+{
+	char* msgbuf = oled_watts_below10;
+	unsigned long int pulses =  get_watt_counter(0, NULL);
+
+	//for testing purpose
+	//pulses += 8544; //5.34
+	//pulses += 25424; //15.89
+
+	unsigned long int w100h = pulses / PULSES_PER_10WH;
+
+	if (w100h < 1000) { //less than 10kWh
+		msgbuf[1] =  w100h/100 + 0x30;
+		msgbuf[4] = (w100h/10)%10 + 0x30;
+		msgbuf[6] =  w100h%10 + 0x30;
+
+	} else { //above 10kWh
+		msgbuf = oled_watts_above10;
+		w100h/=10;
+		msgbuf[1] =  w100h/100 + 0x30;
+		msgbuf[3] = (w100h/10)%10 + 0x30;
+		msgbuf[6] =  w100h%10 +  0x30;
+	}
+
+	display_set_buf(msgbuf, strlen(msgbuf));
+}
 
 int main(int argc, char *argv[])
 {
 	log_init(1);
 	//start_daemon();
 
+	check_gpio_defaults ();
+
 	DPRINTF(LOG_INFO, "forad started");
 
-#if 1
 	if (j1772_thread_create())
 		return -1;
 
@@ -135,7 +206,6 @@ int main(int argc, char *argv[])
 		return -1;
 
 	int periods = 0;
-	unsigned long int watts = 0;
 
 	perform_selftest();
 
@@ -157,17 +227,30 @@ int main(int argc, char *argv[])
 			leds_set_mode(LEDS_GREEN_BLINK);
 			display_set_buf(oled_start, strlen(oled_start));
 
-			if (periods++ > 50) {
+			if (periods++ > 30) {
 				periods = 0;
-				syslog(LOG_INFO, "st_hello => st_wait_rfid");
-				state = st_wait_rfid;
+				syslog(LOG_INFO, "st_hello => st_selftest");
+				state = st_selftest;
 			}
 
+		break;
+
+		case st_selftest:
+			if (0 ==perform_selftest()) {
+				syslog(LOG_INFO, "st_selftest => st_wait_rfid");
+				state = st_wait_rfid;
+			}
 		break;
 
 		case st_wait_rfid:
 			leds_set_mode(LEDS_GREEN);
 			print_time();
+
+			if (perform_selftest()) {
+				syslog(LOG_INFO, "st_wait_rfid => st_selftest");
+				state = st_selftest;
+			}
+
 			//@ on_rfid_card
 		break;
 
@@ -185,10 +268,22 @@ int main(int argc, char *argv[])
 
 		case st_wait_door_open:
 			leds_set_mode(LEDS_GREEN_BLINK);
-			display_set_buf(oled_connect_cable, strlen(oled_connect_cable));
+			display_set_buf(oled_open_door, strlen(oled_open_door));
 
-			gpio_write(DOOR_MOTOR, GPIO_HIGH);
+			periods++;
+
+			if (periods < 10) {
+				gpio_write(DOOR_MOTOR, GPIO_HIGH);
+
+			} else if (periods < 40) {
+				gpio_write(DOOR_MOTOR, GPIO_LOW);
+
+			} else {
+				periods = 0;
+			}
+
 			if (is_door_open()) {
+				periods = 0;
 				gpio_write(DOOR_MOTOR, GPIO_LOW);
 				syslog(LOG_INFO, "st_wait_door_open => st_wait_door_close");
 				state = st_wait_door_close;
@@ -201,6 +296,7 @@ int main(int argc, char *argv[])
 			display_set_buf(oled_connect_cable, strlen(oled_connect_cable));
 
 			if (!is_door_open()) {
+				syslog(LOG_INFO, "st_wait_door_close => st_charge");
 				state = st_charge;
 			}
 
@@ -208,15 +304,16 @@ int main(int argc, char *argv[])
 
 		case st_charge:
 			leds_set_mode(LEDS_BLUE_BLINK);
-			watts =  get_watt_counter(0, NULL);
-			//recalculate watts
-			display_set_buf(oled_watts_below10, strlen(oled_watts_below10));
+			print_watts();
 
 			//switch on phases
+			gpio_write(PHASE3_SW, GPIO_HIGH);
+			gpio_write(PHASE1_SW, GPIO_HIGH);
 
 			if (is_door_open()) {
-				state = st_charge_finish;
-				//switch off phases
+				gpio_write(PHASE3_SW, GPIO_LOW);
+				gpio_write(PHASE1_SW, GPIO_LOW);
+				state = st_wait_door_close_after_charge;
 				syslog(LOG_INFO, "st_charge => st_charge_finish");
 			}
 
@@ -226,30 +323,44 @@ int main(int argc, char *argv[])
 
 		case st_wait_door_open_after_charge:
 			leds_set_mode(LEDS_GREEN_BLINK);
-			display_set_buf(oled_disconnect_cable, strlen(oled_disconnect_cable));
+			display_set_buf(oled_open_door, strlen(oled_open_door));
 
-			gpio_write(DOOR_MOTOR, GPIO_HIGH);
+			periods++;
 
-			if (is_door_open()) {
+			if (periods < 10) {
+				gpio_write(DOOR_MOTOR, GPIO_HIGH);
+
+			} else if (periods < 40) {
 				gpio_write(DOOR_MOTOR, GPIO_LOW);
-				syslog(LOG_INFO, "st_wait_door_open => st_charge_finish");
-				state = st_charge_finish;
+
+			} else {
+				periods = 0;
 			}
 
+			if (is_door_open()) {
+				periods = 0;
+				gpio_write(DOOR_MOTOR, GPIO_LOW);
+				syslog(LOG_INFO, "st_wait_door_open_after_charge => st_wait_door_close_after_charge");
+				state = st_wait_door_close_after_charge;
+			}
+
+		break;
+
+		case st_wait_door_close_after_charge:
+			leds_set_mode(LEDS_GREEN_BLINK);
+			display_set_buf(oled_disconnect_cable, strlen(oled_disconnect_cable));
+
+			if (!is_door_open()) {
+				syslog(LOG_INFO, "st_wait_door_close_after_charge => st_charge_finish");
+				state = st_charge_finish;
+			}
 		break;
 
 		case st_charge_finish:
 			leds_set_mode(LEDS_GREEN);
 			display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
 
-/*			if (!is_door_open()) {
-				state = st_wait_rfid;
-				display_set_buf(oled_charge_finished, strlen(oled_charge_finished)); //todo state
-				//switch off phases
-				syslog(LOG_INFO, "st_charge_finish => st_wait_rfid");
-			}
-*/
-			if (periods++ > 10) {
+			if (periods++ > 20) {
 				periods = 0;
 				syslog(LOG_INFO, "st_charge_finish => st_wait_rfid");
 				state = st_wait_rfid;
@@ -259,70 +370,9 @@ int main(int argc, char *argv[])
 
 		}
 
-		usleep(100000);//
+		usleep(100000);//100ms
 	}
-#endif
 
-#if 0	//display test
-	if (rfid_thread_create())
-		return -1;
-
-	if (display_thread_create())
-		return -1;
-
-	sleep(2);
-
-	while(1) {
-		display_set_buf(oled_start, strlen(oled_start));
-		sleep(5);
-		display_set_buf(oled_close_door, strlen(oled_close_door));
-		sleep(5);
-		display_set_buf(oled_rfid_ok_id, strlen(oled_rfid_ok_id));
-		sleep(5);
-		display_set_buf(oled_rfid_deny, strlen(oled_rfid_deny));
-		sleep(5);
-		display_set_buf(oled_connect_cable, strlen(oled_connect_cable));
-		sleep(5);
-		display_set_buf(oled_disconnect_cable, strlen(oled_disconnect_cable));
-		sleep(5);
-		display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
-		sleep(5);
-		display_set_buf(oled_watts_below10, strlen(oled_watts_below10));
-		sleep(5);
-		display_set_buf(oled_watts_above10, strlen(oled_watts_above10));
-		sleep(5);
-		display_set_buf(oled_date_time, strlen(oled_date_time));
-		sleep(5);
-
-	}
-#endif //display test
-
-#if 0 //rfid test
-	if (rfid_thread_create())
-		return -1;
-
-	while(1) {
-		sleep(1); //do nothing
-	}
-#endif //rfid test
-
-#if 0 //leds test
-	if (leds_thread_create())
-		return -1;
-
-	int mode = 0;
-	while (1) {
-
-		if (mode < LEDS_MAX)
-			mode++;
-		else
-			mode = 0;
-
-		leds_set_mode((enum leds_state_t)mode);
-
-		sleep(10);
-	}
-#endif //leds test
 
 exit:
 	j1772_thread_stop();

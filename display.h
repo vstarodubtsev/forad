@@ -5,6 +5,7 @@
 #define DISP_BUF_SIZE  40
 
 extern char oled_start[DISP_BUF_SIZE];
+extern char oled_end_close_door[DISP_BUF_SIZE];
 extern char oled_close_door[DISP_BUF_SIZE];
 extern char oled_rfid_ok_id[DISP_BUF_SIZE];
 extern char oled_rfid_deny[DISP_BUF_SIZE];
@@ -14,6 +15,12 @@ extern char oled_charge_finished[DISP_BUF_SIZE];
 extern char oled_watts_below10[DISP_BUF_SIZE];
 extern char oled_watts_above10[DISP_BUF_SIZE];
 extern char oled_date_time[DISP_BUF_SIZE];
+
+extern char oled_open_door[DISP_BUF_SIZE];
+extern char oled_no_3phase[DISP_BUF_SIZE];
+extern char oled_no_1phase[DISP_BUF_SIZE];
+extern char oled_no_power[DISP_BUF_SIZE];
+extern char oled_3phase_not_blocked[DISP_BUF_SIZE];
 
 extern int   display_set_buf(const char* buf, int actual_size);
 

@@ -26,12 +26,14 @@
 //states
 enum   main_state_t {
 		st_hello = 0,
+		st_selftest,
 		st_wait_rfid,
 		st_show_rfid,
 		st_wait_door_open,
 		st_wait_door_close,
 		st_charge,
 		st_wait_door_open_after_charge,
+		st_wait_door_close_after_charge,
 		st_charge_finish
 };
 
