@@ -24,7 +24,7 @@
 
 
 //states
-enum   main_state_t {
+enum main_state_t {
 		st_hello = 0,
 		st_selftest,
 		st_wait_rfid,
@@ -35,6 +35,33 @@ enum   main_state_t {
 		st_wait_door_open_after_charge,
 		st_wait_door_close_after_charge,
 		st_charge_finish
+};
+
+enum error_codes_t {
+	e_no_error = 0,         //everything is ok
+//peripheral hardware errors
+	e_no_power,             //no power
+	e_3phase_swich_off,     //switch turned off
+	e_1phase_swich_off,     //switch turned off
+	e_j1772_no_data,        //j1772 no responce
+	e_j1772,                //j1772 generic error
+	e_rfid_no_data,         //no responce from rfid
+	e_door_open,            //door open
+
+//network errors
+	e_sock_not_blocked,     //j1772 socket not blocked
+	e_no_connection,
+	e_no_serv_resp,
+
+//alhoritmic errors
+	e_wrong_rfid_id
+
+};
+
+struct transaction_t
+{
+	unsigned int authorized_rfid;
+
 };
 
 extern void on_rfid_card(unsigned int rfid_id);

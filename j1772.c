@@ -22,9 +22,9 @@ enum j1772_state_t j1772_get_state(int* changed)
 			*changed = 1;
 		else
 			*changed = 0;
-	}
 
-	state_changed = 0;
+		state_changed = 0;
+	}
 
 	return cur_state;
 }

@@ -127,6 +127,11 @@ char oled_3phase_not_blocked[DISP_BUF_SIZE] = { //Актюатор не блок
 	                            0
 	                            };
 
+char oled_error_j1772[DISP_BUF_SIZE] = { //Ошибка j1772
+	                            0x3E,0x3E,0xCE,0xF8,0xE8,0xE1,0xEA,0xE0,0x3E,0x3E,
+	                            0x3E,0x3E,0x3E,0x4A,0x27,0x2D,0x2D,0x28,0
+	                            };
+
 
 static pthread_t disp_thread;
 
