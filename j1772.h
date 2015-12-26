@@ -24,6 +24,7 @@ extern int parce_j1772_responce(char * responce);
 extern enum j1772_state_t j1772_get_state(int *changed);
 extern unsigned long int get_watt_counter(unsigned long int offset, int* changed);
 extern int is_door_open(void);
+extern enum error_codes_t j1772_get_error(void);
 
 extern int j1772_thread_create(void);
 extern int j1772_thread_stop(void);

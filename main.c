@@ -96,31 +96,32 @@ enum error_codes_t perform_selftest(void)
 
 	//check j1772 module active
 
+	switch (j1772_get_error()) {
 
-	switch (j1772_get_state(NULL))
-	{
-	case j1772_st_Z:	//door open
-		display_set_buf(oled_close_door, strlen(oled_close_door));
+	case e_j1772_no_responce:
+		display_set_buf(oled_error_j1772, strlen(oled_error_j1772)); //TODO msg
 		leds_set_mode(LEDS_RED_BLINK);
-		return e_door_open;
-	break;
+		return e_j1772_no_responce;
 
-	case j1772_st_B:	//Ready
-	case j1772_st_C:	//Charge
-	case j1772_st_D:	//Charge+vent
-	case j1772_st_E:	//Error
-	case j1772_st_F:	//Unk.Error
+	case e_j1772_connected:
+		display_set_buf(oled_error_j1772, strlen(oled_error_j1772));
+		leds_set_mode(LEDS_RED_BLINK);
+		return e_j1772_connected;
+
+	case e_j1772:
 		display_set_buf(oled_error_j1772, strlen(oled_error_j1772));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_j1772;
-	break;
 
-	case j1772_st_A:	//not connected
+	case e_unknown:
+		return e_unknown;
 
-	break;
+	case e_no_error:
+	default:
+		;
+
 	}
 
-#if 0
 	if ( is_door_open()
 //	    || 0 == gpio_read(DOOR_PIN) //useless
 	   )
@@ -129,7 +130,6 @@ enum error_codes_t perform_selftest(void)
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_door_open;
 	}
-#endif
 
 	if (0 == gpio_read(PHASE3_PIN)) {
 		display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
@@ -150,8 +150,6 @@ enum error_codes_t perform_selftest(void)
 		return e_sock_not_blocked;
 	}
 #endif
-
-	//chech j1772 state
 
 	return e_no_error;
 }
@@ -250,9 +248,6 @@ void print_watts(void)
 
 	display_set_buf(msgbuf, strlen(msgbuf));
 }
-
-
-
 
 int main(int argc, char *argv[])
 {

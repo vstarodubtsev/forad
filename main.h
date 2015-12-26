@@ -39,12 +39,14 @@ enum main_state_t {
 
 enum error_codes_t {
 	e_no_error = 0,         //everything is ok
+	e_unknown,              //nobody knows what happened
 //peripheral hardware errors
 	e_no_power,             //no power
 	e_3phase_swich_off,     //switch turned off
 	e_1phase_swich_off,     //switch turned off
-	e_j1772_no_data,        //j1772 no responce
+	e_j1772_no_responce,    //j1772 no responce
 	e_j1772,                //j1772 generic error
+	e_j1772_connected,      //j1772 has conneced vehicle
 	e_rfid_no_data,         //no responce from rfid
 	e_door_open,            //door open
 

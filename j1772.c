@@ -6,6 +6,7 @@ volatile enum j1772_state_t cur_state;
 volatile unsigned int state_changed;
 
 static pthread_t j1772_thread;
+static enum error_codes_t link_state = e_j1772_no_responce;
 
 int is_door_open(void)
 {
@@ -27,6 +28,37 @@ enum j1772_state_t j1772_get_state(int* changed)
 	}
 
 	return cur_state;
+}
+
+enum error_codes_t j1772_get_error(void)
+{
+	if (link_state == e_j1772_no_responce)
+		return e_j1772_no_responce;
+
+	switch (cur_state) {
+
+	case j1772_st_Z:	//door open
+	//	return e_door_open;
+
+	case j1772_st_A:	//not connected
+		return e_no_error;
+
+	case j1772_st_B:	//Ready
+	case j1772_st_C:	//Charge
+	case j1772_st_D:	//Charge+vent
+		return e_j1772_connected;
+
+	case j1772_st_E:	//Error
+	case j1772_st_F:	//Unk.Error
+		return e_j1772;
+
+	default:
+		;
+	}
+
+	syslog (LOG_ERR, "unhandled error condition j1772");
+
+	return e_unknown;
 }
 
 unsigned long int get_watt_counter(unsigned long int offset, int* changed)
@@ -148,8 +180,12 @@ void* j1772_poll_thread(void *arg)
 
 		ret = read_port_no_request(j1772_fd, buf+offset, sizeof(buf)-offset, &bytes_read, J1772_WAIT_DELAY_MS);
 
-		if (ret <= 0)
+		if (ret <= 0) {
+			link_state = e_j1772_no_responce;
 			continue;
+		} else {
+			link_state = e_no_error;
+		}
 
 		buf[offset + bytes_read] = 0;
 
