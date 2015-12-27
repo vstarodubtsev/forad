@@ -3,6 +3,7 @@
 
 extern int package_hexdump(const char * packet, int size);
 
+extern enum error_codes_t get_rfid_error(void);
 extern unsigned int get_latest_rfid(void);
 
 extern int rfid_thread_create(void);

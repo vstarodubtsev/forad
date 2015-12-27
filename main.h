@@ -47,7 +47,8 @@ enum error_codes_t {
 	e_j1772_no_responce,    //j1772 no responce
 	e_j1772,                //j1772 generic error
 	e_j1772_connected,      //j1772 has conneced vehicle
-	e_rfid_no_data,         //no responce from rfid
+	e_rfid_no_responce,     //no responce from rfid
+	e_rfid_no_card,         //no card present
 	e_door_open,            //door open
 
 //network errors

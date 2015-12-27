@@ -74,10 +74,11 @@ const unsigned char turn_off_led[]      ={0xBA,0x03,0x40,0x00,0x00};
 #define RFID_POLL_DELAY_MS	 2000
 #define RFID_WAIT_DELAY_US	 500000
 
-unsigned char rfid_rx_buf[RFID_RX_BUFF_SIZE];
+static unsigned char rfid_rx_buf[RFID_RX_BUFF_SIZE];
 static pthread_t rfid_thread;
-int card_present;
-unsigned int latest_rfid_id;
+static int card_present;
+static unsigned int latest_rfid_id;
+static enum error_codes_t link_state = e_rfid_no_responce;
 
 int package_hexdump(const char * packet, int size)
 {
@@ -169,6 +170,17 @@ static int parce_select_card_responce (void)
 	return 0;
 }
 
+enum error_codes_t get_rfid_error(void)
+{
+	if (link_state == e_rfid_no_responce)
+		return e_rfid_no_responce;
+
+	if (!card_present)
+		return e_rfid_no_card;
+
+	return e_no_error;
+}
+
 unsigned int get_latest_rfid(void)
 {
 	return latest_rfid_id;
@@ -205,8 +217,12 @@ void* rfid_poll_thread(void *arg)
 
 		ret = query_port(rfid_fd, (char*)select_card, sizeof (select_card), (char*)rfid_rx_buf, RFID_RX_BUFF_SIZE, &bytes_read, RFID_POLL_DELAY_MS);
 
-		if ( ret<=0 || !bytes_read)
+		if ( ret<=0 || !bytes_read) {
+			link_state = e_rfid_no_responce;
 			continue;
+		} else {
+			link_state = e_no_error;
+		}
 
 		unsigned char crc = calculate_checksum(rfid_rx_buf, bytes_read - 1);
 

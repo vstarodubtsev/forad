@@ -1,13 +1,4 @@
-#include <sys/stat.h>
-#include <sys/types.h>
-#include <fcntl.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <string.h>
-#include <errno.h>
-#include "gpio.h"
-#include "log.h"
+#include "main.h"
 
 #define BUFFER_MAX 3
 #define DIRECTION_MAX 35
@@ -125,4 +116,56 @@ int gpio_write(int pin, int value)
 
 	close(fd);
 	return(0);
+}
+
+
+inline void socket_motor_off(void)
+{
+	gpio_write(SOCKET_MOTOR1, GPIO_HIGH);
+	gpio_write(SOCKET_MOTOR2, GPIO_HIGH);
+}
+
+inline int socket_locked(void)
+{
+	return gpio_read(SOCKET_PIN);
+}
+
+inline void socket_lock(void)
+{
+	if (socket_locked())
+		return;
+
+	gpio_write(SOCKET_MOTOR1, GPIO_HIGH);
+	gpio_write(SOCKET_MOTOR2, GPIO_LOW);
+
+	usleep(100000);
+
+	socket_motor_off();
+}
+
+inline void socket_unlock(void)
+{
+	if (!socket_locked())
+		return;
+
+	gpio_write(SOCKET_MOTOR1, GPIO_LOW);
+	gpio_write(SOCKET_MOTOR2, GPIO_HIGH);
+
+	usleep(100000);
+
+	socket_motor_off();
+}
+
+
+int check_gpio_defaults (void)
+{
+	gpio_write(PHASE3_SW, GPIO_LOW);
+	gpio_write(PHASE1_SW, GPIO_LOW);
+
+	socket_motor_off();
+
+	if (!socket_locked())
+		socket_lock();
+
+	return 0;
 }

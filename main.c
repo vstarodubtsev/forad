@@ -73,28 +73,21 @@ void on_rfid_card(unsigned int rfid_id)
 */
 }
 
-int check_gpio_defaults (void)
-{
-	gpio_write(PHASE3_SW, GPIO_LOW);
-	gpio_write(PHASE1_SW, GPIO_LOW);
 
-	return 0;
-}
 
 
 enum error_codes_t perform_selftest(void)
 {
-#if 0
-	if (0 == gpio_read(POWER_PIN)) {
+	if (1 == gpio_read(POWER_PIN)) {
 		display_set_buf(oled_no_power, strlen(oled_no_power));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_no_power;
 	}
-#endif
 
-	//check rfid module active
-
-	//check j1772 module active
+	if (e_rfid_no_responce == get_rfid_error()) {
+		display_set_buf(oled_error_rfid, strlen(oled_error_rfid));
+		leds_set_mode(LEDS_RED_BLINK);
+	}
 
 	switch (j1772_get_error()) {
 
@@ -131,25 +124,25 @@ enum error_codes_t perform_selftest(void)
 		return e_door_open;
 	}
 
-	if (0 == gpio_read(PHASE3_PIN)) {
+	if (0 == gpio_read(PHASE3_PIN) && //костыль: ловится помеха от модема,
+	    0 == gpio_read(PHASE3_PIN)) { //поэтому читаем два раза
 		display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_3phase_swich_off;
 	}
 
-	if (0 == gpio_read(PHASE1_PIN)) {
+	if (0 == gpio_read(PHASE1_PIN) &&
+	    0 == gpio_read(PHASE1_PIN)) {
 		display_set_buf(oled_no_1phase, strlen(oled_no_1phase));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_1phase_swich_off;
 	}
 
-#if 0
-	if (0 == gpio_read(SOCKET_PIN)) {
+	if ( !socket_locked() ) {
 		display_set_buf(oled_3phase_not_blocked, strlen(oled_3phase_not_blocked));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_sock_not_blocked;
 	}
-#endif
 
 	return e_no_error;
 }
@@ -271,6 +264,7 @@ int main(int argc, char *argv[])
 		return -1;
 
 	int periods = 0;
+	enum error_codes_t selftest_result = e_no_error;
 
 	perform_selftest();
 
@@ -304,14 +298,17 @@ int main(int argc, char *argv[])
 
 				change_state(st_wait_rfid);
 			}
+
 		break;
 
 		case st_wait_rfid:
 			leds_set_mode(LEDS_GREEN);
 			print_time();
 
-			if (e_no_error != perform_selftest()) {
+			selftest_result = perform_selftest();
 
+			if (e_no_error != selftest_result) {
+				syslog(LOG_ERR, "error %d", selftest_result);
 				change_state(st_selftest);
 			}
 
@@ -350,6 +347,7 @@ int main(int argc, char *argv[])
 				periods = 0;
 				gpio_write(DOOR_MOTOR, GPIO_LOW);
 
+				socket_unlock();
 				change_state(st_wait_door_close);
 			}
 
@@ -361,6 +359,7 @@ int main(int argc, char *argv[])
 
 			if (!is_door_open()) {
 
+				socket_lock();
 				change_state(st_charge);
 			}
 
@@ -373,6 +372,7 @@ int main(int argc, char *argv[])
 			case j1772_st_Z:	//is_door_open()
 				gpio_write(PHASE3_SW, GPIO_LOW);
 				gpio_write(PHASE1_SW, GPIO_LOW);
+				socket_unlock();
 				change_state(st_wait_door_close_after_charge);
 			break;
 
@@ -418,6 +418,7 @@ int main(int argc, char *argv[])
 			periods++;
 
 			if (periods < 3) {
+
 				gpio_write(DOOR_MOTOR, GPIO_HIGH);
 
 			} else if (periods < 50) {
@@ -430,6 +431,9 @@ int main(int argc, char *argv[])
 			if (is_door_open()) {
 				periods = 0;
 				gpio_write(DOOR_MOTOR, GPIO_LOW);
+
+				socket_unlock();
+
 				change_state(st_wait_door_close_after_charge);
 			}
 
@@ -440,6 +444,7 @@ int main(int argc, char *argv[])
 			display_set_buf(oled_disconnect_cable, strlen(oled_disconnect_cable));
 
 			if (!is_door_open()) {
+				socket_lock();
 				change_state(st_charge_finish);
 			}
 
