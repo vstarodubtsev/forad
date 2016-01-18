@@ -18,6 +18,7 @@
 #include "display.h"
 #include "rfid.h"
 #include "led.h"
+#include "factory.h"
 
 
 #define PID_FILE "/var/run/forad.pid"

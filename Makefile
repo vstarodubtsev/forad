@@ -1,13 +1,19 @@
 CC?=gcc
-CXX?=g++
 
-CFLAGS += -Wall -Wextra -Wno-unused -D_REENTERANT
-CXXFLAGS+= -Wall
+CFLAGS += -Wall -Wextra -Wno-unused -D_REENTERANT -D__GNU__
 LDFLAGS+=
 
 #CFLAGS+= -DPC_BUILD
 
-SOURCES=main.c gpio.c log.c serial.c j1772.c display.c rfid.c led.c
+SOURCES = main.c gpio.c log.c serial.c j1772.c display.c rfid.c led.c \
+          factory.c
+
+#gSOAP common sources
+SOURCES+= stdsoap2.c soapC.c
+#gSOAP client sources
+SOURCES+= soapClient.c cs_client.c
+#gSOAP server sources
+SOURCES+= soapServer.c cp_server.c
 
 OBJECTS=$(SOURCES:.c=.o)
 
@@ -21,9 +27,6 @@ $(EXECUTABLE): $(OBJECTS)
 
 .c.o:
 	$(CC) -c $(CFLAGS) $< -o $@
-
-#.cpp.o:
-#	$(CXX) -c $(CXXFLAGS) $< -o $@
 
 clean:
 	$(RM) *.o $(EXECUTABLE) .stamp_built .stamp_target_installed

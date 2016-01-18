@@ -247,9 +247,11 @@ int main(int argc, char *argv[])
 	log_init(1);
 	start_daemon();
 
+	factory_init();
+
 	check_gpio_defaults ();
 
-	DPRINTF(LOG_INFO, "forad started");
+	DPRINTF(LOG_INFO, "forad [%s] started", get_fw_version());
 
 	if (j1772_thread_create())
 		return -1;
