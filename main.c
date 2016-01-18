@@ -302,7 +302,7 @@ int main(int argc, char *argv[])
 		break;
 
 		case st_wait_rfid:
-			leds_set_mode(LEDS_GREEN);
+			leds_set_mode(LEDS_BLUE);
 			print_time();
 
 			selftest_result = perform_selftest();
@@ -443,9 +443,33 @@ int main(int argc, char *argv[])
 			leds_set_mode(LEDS_GREEN_BLINK);
 			display_set_buf(oled_disconnect_cable, strlen(oled_disconnect_cable));
 
-			if (!is_door_open()) {
+			switch (j1772_get_state(NULL))
+			{
+			case j1772_st_Z:	//is_door_open()
+				; //wait
+			break;
+
+			case j1772_st_A:	//not connected, non j1772 vehicle
 				socket_lock();
 				change_state(st_charge_finish);
+			break;
+
+			case j1772_st_B:	//Ready
+			case j1772_st_C:	//Charge
+			case j1772_st_D:	//Charge+vent
+				//vehicle connected
+
+				socket_unlock();
+				change_state(st_wait_door_open_after_charge);
+			break;
+
+			case j1772_st_E:	//Error
+			case j1772_st_F:	//Unk.Error
+				//TODO error handling
+				socket_lock();
+				change_state(st_charge_finish);
+			break;
+
 			}
 
 		break;
