@@ -3,17 +3,20 @@
 
 #define SOAP_ADD_ANINYMOUS  "http://www.w3.org/2005/08/addressing/anonymous"
 
-struct soap * init_soap_client(void)
+static struct soap *soap1;
+
+int init_soap_client(void)
 {
-	struct soap *soap1;
 	soap1 = soap_new(); // allocate and initalize a context
 
-	if (!soap1)
-		return NULL;
+	if (!soap1) {
+		syslog(LOG_ERR, "unable to alloc soap cli\n");
+		return -1;
+	}
 
 	//tune socket
-	soap1->recv_timeout = 5;		/* when > 0, gives socket recv timeout in seconds, < 0 in usec */
-	soap1->send_timeout = 5;
+	soap1->recv_timeout = 30;		/* when > 0, gives socket recv timeout in seconds, < 0 in usec */
+	soap1->send_timeout = 10;
 	soap1->connect_timeout = 5;
 	strcpy(soap1->endpoint, factory_get_server_url());
 
@@ -22,7 +25,12 @@ struct soap * init_soap_client(void)
 	soap_clr_omode(soap1, SOAP_IO_CHUNK);
 	soap_set_omode(soap1, SOAP_IO_STORE);
 
-	return soap1;
+	return 0;
+}
+
+void destroy_soap_client(void)
+{
+	soap_free(soap1);
 }
 
 static int create_soap_client_header(struct soap *soap1, const char* action)
@@ -48,7 +56,7 @@ static int create_soap_client_header(struct soap *soap1, const char* action)
 	return 0;
 }
 
-int send_boot_notify(struct soap *soap1)
+int send_boot_notify(void)
 {
 	int ret;
 	create_soap_client_header(soap1, "/BootNotification");
@@ -85,7 +93,7 @@ int send_boot_notify(struct soap *soap1)
 }
 
 
-int send_authorize(struct soap *soap1, const char *idtag)
+int send_authorize(const char *idtag)
 {
 	int ret;
 	create_soap_client_header(soap1, "/Authorize");
@@ -116,7 +124,7 @@ int send_authorize(struct soap *soap1, const char *idtag)
 }
 
 
-int send_heartbeat(struct soap *soap1)
+int send_heartbeat(void)
 {
 	int ret;
 	create_soap_client_header(soap1, "/Heartbeat");
@@ -142,7 +150,7 @@ int send_heartbeat(struct soap *soap1)
 }
 
 
-int send_metervalues(struct soap *soap1, int connector_id, int meterval )
+int send_metervalues(int connector_id, int meterval )
 {
 	int ret;
 	create_soap_client_header(soap1, "/MeterValues");
@@ -181,7 +189,7 @@ int send_metervalues(struct soap *soap1, int connector_id, int meterval )
 }
 
 
-int start_transaction(struct soap *soap1, int connector_id, const char *id_tag )
+int start_transaction(int connector_id, const char *id_tag )
 {
 	int ret;
 	create_soap_client_header(soap1, "/StartTransaction");
@@ -216,7 +224,7 @@ int start_transaction(struct soap *soap1, int connector_id, const char *id_tag )
 }
 
 
-int stop_transaction(struct soap *soap1, int tid, const char *id_tag, int meterval )
+int stop_transaction(int tid, const char *id_tag, int meterval )
 {
 	int ret;
 	create_soap_client_header(soap1, "/StopTransaction");
@@ -249,7 +257,7 @@ int stop_transaction(struct soap *soap1, int tid, const char *id_tag, int meterv
 }
 
 
-int send_status(struct soap *soap1, int connector_id, enum cs__ChargePointStatus status,	enum cs__ChargePointErrorCode errorcode)
+int send_status(int connector_id, enum cs__ChargePointStatus status,	enum cs__ChargePointErrorCode errorcode)
 {
 	int ret;
 	create_soap_client_header(soap1, "/StatusNotification");
@@ -277,7 +285,7 @@ int send_status(struct soap *soap1, int connector_id, enum cs__ChargePointStatus
 }
 
 
-int send_fw_status(struct soap *soap1, enum cs__FirmwareStatus status)
+int send_fw_status(enum cs__FirmwareStatus status)
 {
 	int ret;
 	create_soap_client_header(soap1, "/FirmwareStatusNotification");
@@ -303,7 +311,7 @@ int send_fw_status(struct soap *soap1, enum cs__FirmwareStatus status)
 }
 
 
-int send_diag_status(struct soap *soap1, enum cs__DiagnosticsStatus status)
+int send_diag_status(enum cs__DiagnosticsStatus status)
 {
 	int ret;
 	create_soap_client_header(soap1, "/DiagnosticsStatusNotification");

@@ -19,6 +19,8 @@
 #include "rfid.h"
 #include "led.h"
 #include "factory.h"
+#include "cp_server.h"
+#include "cs_client.h"
 
 
 #define PID_FILE "/var/run/forad.pid"

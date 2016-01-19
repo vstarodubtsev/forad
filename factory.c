@@ -5,6 +5,7 @@
 #define SN        "101"    //Must be read from ROM
 #define BOX_SN    "0"      //Must be read from ROM
 #define FW_VER    "1.00"   //Use git version?
+#define CP_PORT    8080
 
 
 const char *factory_get_chargeboxident(void)
@@ -54,6 +55,11 @@ const char *get_souce_url(void)
 {
 	//TODO pptp + iproute2
 	return "127.0.0.1:8080";
+}
+
+int get_souce_port(void)
+{
+	return CP_PORT;
 }
 
 

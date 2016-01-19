@@ -1,6 +1,11 @@
 #include "soapH.h"
 #include "main.h"
 
+static pthread_t cp_server_thread;
+static struct soap *cp_soap;
+
+static void* cp_server_poll_thread(void *arg);
+
 static int create_soap_header_server(struct soap *soap1, const char* action)
 {
 	struct SOAP_ENV__Header *header = (struct SOAP_ENV__Header *)soap_malloc(soap1, sizeof(struct SOAP_ENV__Header));
@@ -149,4 +154,65 @@ SOAP_FMAC5 int SOAP_FMAC6 __cp__RemoteStopTransaction(struct soap *soap1,
 	create_soap_header_server(soap1, "/RemoteStopTransactionResponse");
 
 	return SOAP_OK;
+}
+
+
+int cp_server_thread_create(void)
+{
+	cp_soap = soap_new1(SOAP_XML_INDENT);
+
+	if (!soap_valid_socket(soap_bind(cp_soap, NULL, get_souce_port(), 100))) {
+		soap_print_fault(cp_soap, stderr);
+		soap_destroy(cp_soap);
+		soap_end(cp_soap);
+		soap_free(cp_soap);
+		return -1;
+	}
+
+	cp_soap->send_timeout = 10;
+	cp_soap->recv_timeout = 30;
+	//cp_soap->accept_timeout = 5;
+
+	int result = pthread_create(&cp_server_thread, NULL, cp_server_poll_thread, NULL);
+	if (result != 0) {
+		syslog(LOG_INFO, "Creating cp server thread %s", strerror(errno));
+		return -1;
+	}
+
+	return 0;
+}
+
+int cp_server_thread_stop(void)
+{
+	pthread_join(cp_server_thread, NULL);
+
+	soap_free(cp_soap);
+
+	return 0;
+}
+
+static void* cp_server_poll_thread(void *arg)
+{
+	while (1) {
+		if (!soap_valid_socket(soap_accept(cp_soap)))
+		{
+			soap_print_fault(cp_soap, stderr);
+			continue;
+		}
+
+		struct in_addr ip4;
+		ip4.s_addr= htonl((uint32_t)cp_soap->ip);
+
+		syslog(LOG_DEBUG,
+			"cp server accepted connection from IP=%s\n",
+			inet_ntoa(ip4));
+
+		if (soap_serve(cp_soap) != SOAP_OK)
+			soap_print_fault(cp_soap, stderr);
+
+		soap_destroy(cp_soap);
+		soap_end(cp_soap);
+	}
+
+	return NULL;
 }
