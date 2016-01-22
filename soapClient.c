@@ -29,6 +29,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__UnlockConnector(struct soap *soap, con
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__UnlockConnector.cp__unlockConnectorRequest = cp__unlockConnectorRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__UnlockConnector(soap, &soap_tmp___cp__UnlockConnector);
 	if (soap_begin_count(soap))
@@ -80,6 +81,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__Reset(struct soap *soap, const char *s
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__Reset.cp__resetRequest = cp__resetRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__Reset(soap, &soap_tmp___cp__Reset);
 	if (soap_begin_count(soap))
@@ -131,6 +133,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__ChangeAvailability(struct soap *soap, 
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__ChangeAvailability.cp__changeAvailabilityRequest = cp__changeAvailabilityRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__ChangeAvailability(soap, &soap_tmp___cp__ChangeAvailability);
 	if (soap_begin_count(soap))
@@ -182,6 +185,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__GetDiagnostics(struct soap *soap, cons
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__GetDiagnostics.cp__getDiagnosticsRequest = cp__getDiagnosticsRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__GetDiagnostics(soap, &soap_tmp___cp__GetDiagnostics);
 	if (soap_begin_count(soap))
@@ -233,6 +237,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__ClearCache(struct soap *soap, const ch
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__ClearCache.cp__clearCacheRequest = cp__clearCacheRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__ClearCache(soap, &soap_tmp___cp__ClearCache);
 	if (soap_begin_count(soap))
@@ -284,6 +289,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__UpdateFirmware(struct soap *soap, cons
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__UpdateFirmware.cp__updateFirmwareRequest = cp__updateFirmwareRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__UpdateFirmware(soap, &soap_tmp___cp__UpdateFirmware);
 	if (soap_begin_count(soap))
@@ -335,6 +341,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__ChangeConfiguration(struct soap *soap,
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__ChangeConfiguration.cp__changeConfigurationRequest = cp__changeConfigurationRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__ChangeConfiguration(soap, &soap_tmp___cp__ChangeConfiguration);
 	if (soap_begin_count(soap))
@@ -386,6 +393,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__RemoteStartTransaction(struct soap *so
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__RemoteStartTransaction.cp__remoteStartTransactionRequest = cp__remoteStartTransactionRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__RemoteStartTransaction(soap, &soap_tmp___cp__RemoteStartTransaction);
 	if (soap_begin_count(soap))
@@ -437,6 +445,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cp__RemoteStopTransaction(struct soap *soa
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cp__RemoteStopTransaction.cp__remoteStopTransactionRequest = cp__remoteStopTransactionRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cp__RemoteStopTransaction(soap, &soap_tmp___cp__RemoteStopTransaction);
 	if (soap_begin_count(soap))
@@ -494,6 +503,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_send_SOAP_ENV__Fault(struct soap *soap, const cha
 	soap_tmp_SOAP_ENV__Fault.SOAP_ENV__Node = SOAP_ENV__Node;
 	soap_tmp_SOAP_ENV__Fault.SOAP_ENV__Role = SOAP_ENV__Role;
 	soap_tmp_SOAP_ENV__Fault.SOAP_ENV__Detail = SOAP_ENV__Detail;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize_SOAP_ENV__Fault(soap, &soap_tmp_SOAP_ENV__Fault);
 	if (soap_begin_count(soap))
@@ -550,6 +560,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__Authorize(struct soap *soap, const cha
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__Authorize.cs__authorizeRequest = cs__authorizeRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__Authorize(soap, &soap_tmp___cs__Authorize);
 	if (soap_begin_count(soap))
@@ -601,6 +612,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__StartTransaction(struct soap *soap, co
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__StartTransaction.cs__startTransactionRequest = cs__startTransactionRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__StartTransaction(soap, &soap_tmp___cs__StartTransaction);
 	if (soap_begin_count(soap))
@@ -652,6 +664,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__StopTransaction(struct soap *soap, con
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__StopTransaction.cs__stopTransactionRequest = cs__stopTransactionRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__StopTransaction(soap, &soap_tmp___cs__StopTransaction);
 	if (soap_begin_count(soap))
@@ -703,6 +716,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__Heartbeat(struct soap *soap, const cha
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__Heartbeat.cs__heartbeatRequest = cs__heartbeatRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__Heartbeat(soap, &soap_tmp___cs__Heartbeat);
 	if (soap_begin_count(soap))
@@ -754,6 +768,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__MeterValues(struct soap *soap, const c
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__MeterValues.cs__meterValuesRequest = cs__meterValuesRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__MeterValues(soap, &soap_tmp___cs__MeterValues);
 	if (soap_begin_count(soap))
@@ -805,6 +820,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__BootNotification(struct soap *soap, co
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__BootNotification.cs__bootNotificationRequest = cs__bootNotificationRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__BootNotification(soap, &soap_tmp___cs__BootNotification);
 	if (soap_begin_count(soap))
@@ -856,6 +872,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__StatusNotification(struct soap *soap, 
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__StatusNotification.cs__statusNotificationRequest = cs__statusNotificationRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__StatusNotification(soap, &soap_tmp___cs__StatusNotification);
 	if (soap_begin_count(soap))
@@ -907,6 +924,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__FirmwareStatusNotification(struct soap
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__FirmwareStatusNotification.cs__firmwareStatusNotificationRequest = cs__firmwareStatusNotificationRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__FirmwareStatusNotification(soap, &soap_tmp___cs__FirmwareStatusNotification);
 	if (soap_begin_count(soap))
@@ -958,6 +976,7 @@ SOAP_FMAC5 int SOAP_FMAC6 soap_call___cs__DiagnosticsStatusNotification(struct s
 	soap_begin(soap);
 	soap->encodingStyle = NULL;
 	soap_tmp___cs__DiagnosticsStatusNotification.cs__diagnosticsStatusNotificationRequest = cs__diagnosticsStatusNotificationRequest;
+	soap_set_version(soap, 2); /* SOAP1.2 */
 	soap_serializeheader(soap);
 	soap_serialize___cs__DiagnosticsStatusNotification(soap, &soap_tmp___cs__DiagnosticsStatusNotification);
 	if (soap_begin_count(soap))
