@@ -21,6 +21,7 @@
 #include "factory.h"
 #include "cp_server.h"
 #include "cs_client.h"
+#include "uuid.h"
 
 
 #define PID_FILE "/var/run/forad.pid"

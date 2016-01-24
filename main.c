@@ -124,11 +124,13 @@ enum error_codes_t perform_selftest(void)
 		return e_door_open;
 	}
 
-	if (0 == gpio_read(PHASE3_PIN) && //костыль: ловится помеха от модема,
-	    0 == gpio_read(PHASE3_PIN)) { //поэтому читаем два раза
-		display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
-		leds_set_mode(LEDS_RED_BLINK);
-		return e_3phase_swich_off;
+	if (0 == gpio_read(PHASE3_PIN) ) {
+		usleep(20000);                    //костыль: ловится помеха от модема,
+	    if (0 == gpio_read(PHASE3_PIN)) { //поэтому читаем два раза
+			display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
+			leds_set_mode(LEDS_RED_BLINK);
+			return e_3phase_swich_off;
+		}
 	}
 
 	if (0 == gpio_read(PHASE1_PIN) &&
@@ -270,7 +272,14 @@ int main(int argc, char *argv[])
 
 	perform_selftest();
 
+	cp_server_thread_create();
+
 	state = st_hello;
+	leds_set_mode(LEDS_GREEN_BLINK);
+	display_set_buf(oled_start, strlen(oled_start));
+
+	send_boot_notify();
+	send_status(0, cs__ChargePointStatus__Available, cs__ChargePointErrorCode__NoError);
 
 	while(1) {
 		int changed = 0;

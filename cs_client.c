@@ -3,21 +3,22 @@
 
 #define SOAP_ADD_ANINYMOUS  "http://www.w3.org/2005/08/addressing/anonymous"
 
-static struct soap *soap1;
+static int create_soap_client_header(struct soap *soap1, const char* action);
+static void destroy_soap_client(struct soap *soap1);
 
-int init_soap_client(void)
+static struct soap * init_soap_client(const char* action)
 {
-	soap1 = soap_new(); // allocate and initalize a context
+	struct soap *soap1 = soap_new(); // allocate and initalize a context
 
 	if (!soap1) {
 		syslog(LOG_ERR, "unable to alloc soap cli\n");
-		return -1;
+		return NULL;
 	}
 
 	//tune socket
 	soap1->recv_timeout = 30;		/* when > 0, gives socket recv timeout in seconds, < 0 in usec */
-	soap1->send_timeout = 10;
-	soap1->connect_timeout = 5;
+	soap1->send_timeout = 30;
+	soap1->connect_timeout = 30;
 	strcpy(soap1->endpoint, factory_get_server_url());
 
 	soap_clr_imode(soap1, SOAP_IO_CHUNK);
@@ -25,12 +26,21 @@ int init_soap_client(void)
 	soap_clr_omode(soap1, SOAP_IO_CHUNK);
 	soap_set_omode(soap1, SOAP_IO_STORE);
 
-	return 0;
+	if (create_soap_client_header(soap1, action))
+		destroy_soap_client(soap1);
+
+	return soap1;
 }
 
-void destroy_soap_client(void)
+static void destroy_soap_client(struct soap *soap1)
 {
+	if (!soap1)
+		return;
+
+	soap_destroy(soap1);
+	soap_end(soap1);
 	soap_free(soap1);
+	soap1 = NULL;
 }
 
 static int create_soap_client_header(struct soap *soap1, const char* action)
@@ -39,16 +49,18 @@ static int create_soap_client_header(struct soap *soap1, const char* action)
 
 	memset(header, 0, sizeof(struct SOAP_ENV__Header));
 
-	header->cp__chargeBoxIdentity = soap_strdup(soap1, factory_get_chargeboxident());
+	header->cs__chargeBoxIdentity = soap_strdup(soap1, factory_get_chargeboxident());
 	header->wsa5__To = soap_strdup(soap1, soap1->endpoint);
 
 	header->wsa5__ReplyTo = soap_malloc(soap1, sizeof(struct wsa5__EndpointReferenceType));
+	memset(header->wsa5__ReplyTo, 0, sizeof(struct wsa5__EndpointReferenceType));
 	header->wsa5__ReplyTo->Address = soap_strdup(soap1, SOAP_ADD_ANINYMOUS);
 
-	//header->wsa5__MessageID = NULL; //TODO urn:uuid:
+	header->wsa5__MessageID = soap_strdup(soap1, generate_uuid_v4());
 	header->wsa5__Action = soap_strdup(soap1, action);
 
 	header->wsa5__From = soap_malloc(soap1, sizeof(struct wsa5__EndpointReferenceType));
+	memset(header->wsa5__From, 0, sizeof(struct wsa5__EndpointReferenceType));
 	header->wsa5__From->Address = soap_strdup(soap1, get_souce_url());
 
 	soap1->header = header;
@@ -58,10 +70,14 @@ static int create_soap_client_header(struct soap *soap1, const char* action)
 
 int send_boot_notify(void)
 {
-	int ret;
-	create_soap_client_header(soap1, "/BootNotification");
+	struct soap *soap1 = init_soap_client("/BootNotification");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__BootNotificationRequest breq1;
+	memset(&breq1, 0 , sizeof breq1);
 	struct cs__BootNotificationResponse bresp1;
 
 	breq1.chargePointVendor = soap_strdup(soap1, factory_get_vendor());
@@ -86,8 +102,7 @@ int send_boot_notify(void)
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -95,9 +110,12 @@ int send_boot_notify(void)
 
 int send_authorize(const char *idtag)
 {
-	int ret;
-	create_soap_client_header(soap1, "/Authorize");
+	struct soap *soap1 = init_soap_client("/Authorize");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__AuthorizeRequest req1;
 	struct cs__AuthorizeResponse resp1;
 
@@ -117,8 +135,7 @@ int send_authorize(const char *idtag)
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -126,9 +143,12 @@ int send_authorize(const char *idtag)
 
 int send_heartbeat(void)
 {
-	int ret;
-	create_soap_client_header(soap1, "/Heartbeat");
+	struct soap *soap1 = init_soap_client("/Heartbeat");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__HeartbeatRequest hreq1;
 	struct cs__HeartbeatResponse hresp1;
 
@@ -143,8 +163,7 @@ int send_heartbeat(void)
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -152,9 +171,12 @@ int send_heartbeat(void)
 
 int send_metervalues(int connector_id, int meterval )
 {
-	int ret;
-	create_soap_client_header(soap1, "/MeterValues");
+	struct soap *soap1 = init_soap_client("/MeterValues");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__MeterValuesRequest  mreq1;
 	struct cs__MeterValuesResponse mresp1;
 
@@ -182,8 +204,7 @@ int send_metervalues(int connector_id, int meterval )
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -191,9 +212,12 @@ int send_metervalues(int connector_id, int meterval )
 
 int start_transaction(int connector_id, const char *id_tag )
 {
-	int ret;
-	create_soap_client_header(soap1, "/StartTransaction");
+	struct soap *soap1 = init_soap_client("/StartTransaction");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__StartTransactionRequest  startreq1;
 	struct cs__StartTransactionResponse startresp1;
 
@@ -217,8 +241,7 @@ int start_transaction(int connector_id, const char *id_tag )
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -226,9 +249,12 @@ int start_transaction(int connector_id, const char *id_tag )
 
 int stop_transaction(int tid, const char *id_tag, int meterval )
 {
-	int ret;
-	create_soap_client_header(soap1, "/StopTransaction");
+	struct soap *soap1 = init_soap_client("/StopTransaction");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__StopTransactionRequest stopreq1;
 	struct cs__StopTransactionResponse stopresp1;
 
@@ -250,8 +276,7 @@ int stop_transaction(int tid, const char *id_tag, int meterval )
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -259,9 +284,12 @@ int stop_transaction(int tid, const char *id_tag, int meterval )
 
 int send_status(int connector_id, enum cs__ChargePointStatus status,	enum cs__ChargePointErrorCode errorcode)
 {
-	int ret;
-	create_soap_client_header(soap1, "/StatusNotification");
+	struct soap *soap1 = init_soap_client("/StatusNotification");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__StatusNotificationRequest sreq1;
 	struct cs__StatusNotificationResponse sresp1;
 
@@ -278,8 +306,7 @@ int send_status(int connector_id, enum cs__ChargePointStatus status,	enum cs__Ch
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -287,9 +314,12 @@ int send_status(int connector_id, enum cs__ChargePointStatus status,	enum cs__Ch
 
 int send_fw_status(enum cs__FirmwareStatus status)
 {
-	int ret;
-	create_soap_client_header(soap1, "/FirmwareStatusNotification");
+	struct soap *soap1 = init_soap_client("/FirmwareStatusNotification");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__FirmwareStatusNotificationRequest freq1;
 	struct cs__FirmwareStatusNotificationResponse fresp1;
 
@@ -301,11 +331,10 @@ int send_fw_status(enum cs__FirmwareStatus status)
 	} else {
 		syslog(LOG_ERR, "FW FAIL\n");
 		soap_print_fault(soap1, stderr);
-		ret -1;
+		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
@@ -313,9 +342,12 @@ int send_fw_status(enum cs__FirmwareStatus status)
 
 int send_diag_status(enum cs__DiagnosticsStatus status)
 {
-	int ret;
-	create_soap_client_header(soap1, "/DiagnosticsStatusNotification");
+	struct soap *soap1 = init_soap_client("/DiagnosticsStatusNotification");
 
+	if (!soap1)
+		return -1;
+
+	int ret;
 	struct cs__DiagnosticsStatusNotificationRequest dreq1;
 	struct cs__DiagnosticsStatusNotificationResponse dresp1;
 
@@ -330,8 +362,8 @@ int send_diag_status(enum cs__DiagnosticsStatus status)
 		ret = -1;
 	}
 
-	soap_destroy(soap1);
-	soap_end(soap1);
+	destroy_soap_client(soap1);
 
 	return ret;
 }
+

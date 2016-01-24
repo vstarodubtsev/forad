@@ -24,6 +24,7 @@ static int create_soap_header_server(struct soap *soap1, const char* action)
 	}
 
 	//header->wsa5__From = soap_malloc(soap1, sizeof(struct wsa5__EndpointReferenceType));
+	//memset(header->wsa5__From, 0, sizeof(struct wsa5__EndpointReferenceType));
 	//header->wsa5__From->Address = soap_strdup(soap1, source);
 
 	header->wsa5__Action = soap_strdup(soap1, action);

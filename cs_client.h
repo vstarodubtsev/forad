@@ -3,9 +3,6 @@
 
 #include "soapH.h"
 
-extern int  init_soap_client(void);
-extern void destroy_soap_client(void);
-
 extern int send_boot_notify(void);
 extern int send_authorize(const char *idtag);
 extern int send_heartbeat(void);
