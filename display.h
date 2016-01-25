@@ -30,4 +30,9 @@ extern int   display_thread_create(void);
 extern int   display_thread_stop(void);
 extern void* display_put_thread(void *arg);
 
+extern int print_time(void);
+extern void print_rfid_uid(unsigned int rfid_id, char* msgbuf);
+extern void print_watts(void);
+
+
 #endif //DISPLAY_H_
