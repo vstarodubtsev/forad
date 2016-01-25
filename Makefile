@@ -6,7 +6,7 @@ LDFLAGS+=
 #CFLAGS+= -DPC_BUILD
 
 SOURCES = main.c gpio.c log.c serial.c j1772.c display.c rfid.c led.c \
-          factory.c uuid.c
+          factory.c uuid.c white_list.c
 
 #gSOAP common sources
 SOURCES+= stdsoap2.c soapC.c

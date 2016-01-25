@@ -22,6 +22,7 @@
 #include "cp_server.h"
 #include "cs_client.h"
 #include "uuid.h"
+#include "white_list.h"
 
 
 #define PID_FILE "/var/run/forad.pid"
