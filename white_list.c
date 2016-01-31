@@ -6,7 +6,9 @@
 
 static struct list_ctx white_list;
 static struct list_ctx *wlist = &white_list;
+
 const char list_ram[] = "/tmp/whitelist.txt";
+const char list_rom[] = "/etc/whitelist.txt";
 
 void wl_init(void)
 {
@@ -28,11 +30,12 @@ struct list_item *wl_add_item(const char* id, time_t valid) //insert_tail
 		return NULL;
 	}
 
+	memset(current, 0, sizeof( struct list_item ));
+
 	strncpy( current->id, id, ID_SIZE);
 	current->id[ID_SIZE-1] = 0;
 
 	current->valid = valid;
-	
 
 	current->prev = wlist->last;
 	current->next = NULL;
@@ -44,6 +47,9 @@ struct list_item *wl_add_item(const char* id, time_t valid) //insert_tail
 	wlist->items_count++;
 
 	wlist->last = current;
+
+	wl_dump_ram();
+
 	return current;
 }
 
@@ -60,12 +66,12 @@ struct list_item *wl_insert_head(const char* id, time_t valid)
 		exit(1);
 	}
 
+	memset(current, 0, sizeof( struct list_item ));
+
 	strncpy( current->id, id, ID_SIZE);
 	current->id[ID_SIZE-1] = 0;
 
 	current->valid = valid;
-
-
 
 	current->prev = NULL;
 	current->next = wlist->first;
@@ -80,9 +86,15 @@ struct list_item *wl_insert_head(const char* id, time_t valid)
 
 	wlist->items_count++;
 
+	wl_dump_ram();
+
 	return current;
 }
 
+void wl_del_item_id(const char* id)
+{
+	wl_del_item(wl_find_item(id));
+}
 
 void wl_del_item(struct list_item *current)
 {
@@ -107,9 +119,11 @@ void wl_del_item(struct list_item *current)
 		syslog (LOG_ERR, "items_count err");
 
 	free( current );
+
+	wl_dump_ram();
 }
 
-struct list_item * wl_find_item(const char * id)
+struct list_item * wl_find_item(const char* id)
 {
 	struct list_item* current = wlist->first;
 	while( current != NULL ) {
@@ -151,6 +165,19 @@ void wl_destroy(void)
 	wlist->items_count = 0;
 }
 
+
+void wl_dump_rom(void)
+{
+	wl_dumpf(list_rom);
+}
+
+
+void wl_dump_ram(void)
+{
+	wl_dumpf(list_ram);
+}
+
+
 void wl_dumpf(const char* filename)
 {
 	if (!filename)
@@ -170,12 +197,13 @@ void wl_dumpf(const char* filename)
 	}
 
 	while( current != NULL ) {
-		fprintf(fd, "%s = %ld\n",	current->id, current->valid );
+		fprintf(fd, "%s = %ld\n", current->id, current->valid );
 		current = current->next;
 	}
 
 	fclose(fd);
 }
+
 
 void wl_loadf(const char* filename)
 {
@@ -199,3 +227,19 @@ void wl_loadf(const char* filename)
 
 	fclose(fd);
 }
+
+
+int check_tag(const char* id)
+{
+	struct list_item *tag = wl_find_item(id);
+	if (!tag)
+		return -1; //not found
+
+	if (tag->valid > time(NULL)) {
+		return 0;
+	} else {
+		wl_del_item(tag);
+		return -2; //expired
+	}
+}
+

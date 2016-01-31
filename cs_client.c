@@ -124,18 +124,37 @@ int send_authorize(const char *idtag)
 		return -1;
 
 	int ret;
+	int is_valid;
+	time_t expiryDate;
 	struct cs__AuthorizeRequest req1;
 	struct cs__AuthorizeResponse resp1;
 
 	req1.idTag = soap_strdup(soap1, idtag);
 
 	if (soap_call___cs__Authorize(soap1, factory_get_server_url(), NULL, &req1, &resp1) == SOAP_OK) {
-		syslog(LOG_INFO, "auth %s parent %s time %ld valid %lds\n",
+
+		expiryDate = resp1.idTagInfo->expiryDate? *resp1.idTagInfo->expiryDate : 0; //infinity?
+
+		syslog(LOG_INFO, "auth %s idtag %s parent %s time %ld valid %lds\n",
 			soap_cs__AuthorizationStatus2s(soap1, resp1.idTagInfo->status),
+			idtag,
 			resp1.idTagInfo->parentIdTag,
-			resp1.idTagInfo->expiryDate? *resp1.idTagInfo->expiryDate : 0, //infinity?
-			resp1.idTagInfo->expiryDate? *resp1.idTagInfo->expiryDate - time(NULL): 0
+			expiryDate,
+			expiryDate - time(NULL)
 		);
+
+		if ((resp1.idTagInfo->status == cs__AuthorizationStatus__Accepted ||
+		     resp1.idTagInfo->status == cs__AuthorizationStatus__ConcurrentTx) &&
+		     expiryDate > time(NULL))
+		{
+		    is_valid = 1;
+		    wl_add_item(idtag, expiryDate);
+		} else {
+			is_valid = 0;
+			wl_del_item_id(idtag);
+		}
+
+		on_auth_result(is_valid, idtag);
 		ret = 0;
 	} else {
 		syslog(LOG_ERR, "auth FAIL\n");

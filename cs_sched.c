@@ -128,6 +128,8 @@ int cs_enqueue_request(int (*method)(const char *s1, int  p1, int  p2, int p3), 
 		return -1;
 	}
 
+	memset(current, 0, sizeof( struct cs_list_item ));
+
 	current->method = method;
 	current->sparam = str1? strdup(str1):NULL;
 	current->param1 = param1;

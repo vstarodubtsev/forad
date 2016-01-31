@@ -150,6 +150,7 @@ static int parce_select_card_responce (void)
 		if ( card_type != MIRAFE_1K_4U &&
 		     card_type != MIRAFE_4K_4U )
 		{
+			//on_rfid_card(-1); //handle bad card
 			syslog(LOG_ERR, "unsupported card type 0x%02x", card_type);
 			return -1;
 		}

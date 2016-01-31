@@ -29,7 +29,9 @@ const char * get_state_txt(enum main_state_t state)
 		case st_hello:                        return "st_hello";
 		case st_selftest:                     return "st_selftest";
 		case st_wait_rfid:                    return "st_wait_rfid";
-		case st_show_rfid:                    return "st_show_rfid";
+		case st_rfid_ok:                      return "st_rfid_ok";
+		case st_rfid_deny:                    return "st_rfid_deny";
+		case st_auth_sending:                 return "st_auth_sending";
 		case st_wait_door_open:               return "st_wait_door_open";
 		case st_wait_door_close:              return "st_wait_door_close";
 		case st_charge:                       return "st_charge";
@@ -41,19 +43,31 @@ const char * get_state_txt(enum main_state_t state)
 	return "UNK";
 }
 
+
 inline void change_state(enum main_state_t new_state)
 {
 	syslog(LOG_INFO, "%s => %s", get_state_txt(state), get_state_txt(new_state));
 	state = new_state;
 }
 
+
 void on_rfid_card(unsigned int rfid_id)
 {
+	char id[ID_SIZE];
+	snprintf(id, ID_SIZE, "%08x", rfid_id);
+
 	//syslog(LOG_INFO, "rfid_card 0x%08x", rfid_id);
 	if ( state == st_wait_rfid ) {
 
-		change_state(st_show_rfid);
-		syslog(LOG_INFO, "rfid_card accepted 0x%08x", rfid_id);
+		//check_card
+		if (0 == check_tag(id)) {
+			change_state(st_rfid_ok);
+			syslog(LOG_INFO, "rfid_card accepted by wl 0x%s", id);
+		} else {
+			change_state(st_auth_sending);
+			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
+			cs_enqueue_request(send_authorize_sh, id, 0, 0, 0);
+		}
 	}
 
 	if ( state == st_charge ) { //TODO check rfid id
@@ -68,10 +82,22 @@ void on_rfid_card(unsigned int rfid_id)
 		gpio_write(PHASE3_SW, GPIO_LOW);
 		gpio_write(PHASE1_SW, GPIO_LOW);
 
-		change_state(st_show_rfid);
+		change_state(st_rfid_ok);
 		syslog(LOG_INFO, "rfid_card accepted 0x%08x", rfid_id);
 	}
 */
+}
+
+
+void on_auth_result(int is_valid, const char* rfid_id)
+{
+	if ( state == st_auth_sending ) {
+
+		if (is_valid)
+			change_state(st_rfid_ok);
+		else
+			change_state(st_rfid_deny);
+	}
 }
 
 
@@ -149,6 +175,52 @@ enum error_codes_t perform_selftest(void)
 }
 
 
+void avail_changed(enum error_codes_t selftest_result)
+{
+	static enum error_codes_t last_result = e_unknown;
+	if (last_result == selftest_result)
+		return; //Nothing changed;
+
+	enum cs__ChargePointStatus cp_status = cs__ChargePointStatus__Available;
+	enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
+	static int is_ok = 0;
+
+	if (selftest_result != e_no_error && is_ok) {
+		is_ok = 0;
+		syslog(LOG_ERR, "selftest_result %d", selftest_result);
+		cp_status = cs__ChargePointStatus__Unavailable;
+		cp_error = cs__ChargePointErrorCode__ConnectorLockFailure;
+	} else if (selftest_result == e_no_error && !is_ok) {
+		is_ok = 1;
+		//cp_status = cs__ChargePointStatus__Available;
+		//cp_error = cs__ChargePointErrorCode__NoError;
+	} else {
+		return; //Status not changed
+	}
+
+	cs_enqueue_request(send_status_sh, NULL , 1, (int)cp_status, (int)cp_error); //TODO connector id
+}
+
+
+void avail_changed_occupation(int is_occupied)
+{
+	static int is_occupied_last = 0;
+
+	if (is_occupied == is_occupied_last)
+		return; //Nothing changed
+
+	enum cs__ChargePointStatus cp_status;
+	enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
+
+	if (is_occupied) {
+		cp_status = cs__ChargePointStatus__Occupied;
+	} else {
+		cp_status = cs__ChargePointStatus__Available;
+	}
+
+	cs_enqueue_request(send_status_sh, NULL , 1, (int)cp_status, (int)cp_error);
+}
+
 
 int main(int argc, char *argv[])
 {
@@ -179,27 +251,11 @@ int main(int argc, char *argv[])
 	if (cp_server_thread_create())
 		return -1;
 
+	wl_init();
+
 	int periods = 0;
 
 	cs_enqueue_request(send_boot_notify_sh, NULL, 0, 0, 0);
-
-	enum error_codes_t selftest_result;
-
-	selftest_result = perform_selftest();
-
-	//avail_changed(enum error_codes_t selftest_result)
-	{
-		enum cs__ChargePointStatus cp_status = cs__ChargePointStatus__Available;
-		enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
-
-		if (selftest_result != e_no_error) {
-			syslog(LOG_ERR, "selftest_result %d", selftest_result);
-			cp_status = cs__ChargePointStatus__Unavailable;
-			cp_error = cs__ChargePointErrorCode__ConnectorLockFailure;
-		}
-
-		cs_enqueue_request(send_status_sh, NULL , 1, (int)cp_status, (int)cp_error); //TODO connector id
-	}
 
 	state = st_hello;
 	leds_set_mode(LEDS_GREEN_BLINK);
@@ -209,6 +265,9 @@ int main(int argc, char *argv[])
 	while(1) {
 		int changed = 0;
 		int watt_changed = 0;
+		enum error_codes_t selftest_result;
+		enum cs__ChargePointStatus cp_status = cs__ChargePointStatus__Available;
+		enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
 		int j1772_state = (int)j1772_get_state(&changed);
 		unsigned long int watt = get_watt_counter(0, &watt_changed);
 
@@ -230,9 +289,13 @@ int main(int argc, char *argv[])
 		break;
 
 		case st_selftest:
-			if (e_no_error == perform_selftest()) {
 
+			selftest_result = perform_selftest();
+			if (e_no_error == perform_selftest()) {
+				avail_changed(selftest_result);
 				change_state(st_wait_rfid);
+			} else {
+				avail_changed(selftest_result);
 			}
 
 		break;
@@ -245,20 +308,48 @@ int main(int argc, char *argv[])
 
 			if (e_no_error != selftest_result) {
 				syslog(LOG_ERR, "error %d", selftest_result);
+				cs_enqueue_request(send_status_sh, NULL , 1, (int)cp_status, (int)cp_error);
 				change_state(st_selftest);
 			}
 
 			//@ on_rfid_card
 		break;
 
-		case st_show_rfid:
+		case st_rfid_ok:
 			leds_set_mode(LEDS_GREEN_BLINK);
 			print_rfid_uid(get_latest_rfid(), oled_rfid_ok_id);
 
 			if (periods++ > 20) {
 				periods = 0;
 
+				//alloc new session
 				change_state(st_wait_door_open);
+			}
+
+		break;
+
+		case st_rfid_deny:
+			leds_set_mode(LEDS_RED_BLINK);
+			display_set_buf(oled_rfid_deny, strlen(oled_rfid_deny));
+
+			if (periods++ > 20) {
+				periods = 0;
+
+				change_state(st_wait_rfid);
+			}
+
+		break;
+
+		case st_auth_sending:
+			leds_set_mode(LEDS_GREEN_BLINK);
+			display_set_buf(oled_cs_send, strlen(oled_cs_send));
+
+			//@ on_auth_result
+
+			if (periods++ > 40) { //timeout
+				periods = 0;
+
+				change_state(st_rfid_deny);
 			}
 
 		break;
@@ -428,6 +519,8 @@ int main(int argc, char *argv[])
 
 
 exit:
+	wl_dump_rom();
+	wl_destroy();
 	cs_thread_stop();
 	j1772_thread_stop();
 	display_thread_stop();

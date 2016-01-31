@@ -19,11 +19,18 @@ extern void wl_init(void);
 
 extern struct list_item *wl_add_item(const char* id, time_t valid);
 extern struct list_item *wl_insert_head(const char* id, time_t valid);
+extern void              wl_del_item_id(const char* id);
 extern void              wl_del_item(struct list_item *current);
 extern struct list_item *wl_find_item(const char * id);
 extern void              wl_print(void);
 extern void              wl_destroy(void);
-extern void              wl_loadf(const char* filename);
-extern void              wl_dumpf(const char* filename);
+
+extern void wl_loadf(const char* filename);
+extern void wl_dumpf(const char* filename);
+
+extern void wl_dump_ram(void);
+extern void wl_dump_rom(void);
+
+extern int  check_tag(const char* id);
 
 #endif //WHITE_LIST_H_

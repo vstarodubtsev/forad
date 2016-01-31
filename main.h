@@ -34,7 +34,9 @@ enum main_state_t {
 		st_hello = 0,
 		st_selftest,
 		st_wait_rfid,
-		st_show_rfid,
+		st_rfid_ok,
+		st_rfid_deny,
+		st_auth_sending,
 		st_wait_door_open,
 		st_wait_door_close,
 		st_charge,
@@ -74,5 +76,6 @@ struct transaction_t
 };
 
 extern void on_rfid_card(unsigned int rfid_id);
+extern void on_auth_result(int is_valid, const char* rfid_id);
 
 #endif //MAIN_H_
