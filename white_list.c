@@ -8,15 +8,15 @@ static struct list_ctx white_list;
 static struct list_ctx *wlist = &white_list;
 const char list_ram[] = "/tmp/whitelist.txt";
 
-void init_list(void)
+void wl_init(void)
 {
 	memset (wlist, 0, sizeof (struct list_ctx));
-	list_loadf(list_ram);
+	wl_loadf(list_ram);
 }
 
-struct list_item *add_item(const char* id, time_t valid) //insert_tail
+struct list_item *wl_add_item(const char* id, time_t valid) //insert_tail
 {
-	struct list_item *item = find_item(id);
+	struct list_item *item = wl_find_item(id);
 	if (item) {
 		item->valid = valid; //upd
 		return item;
@@ -47,9 +47,9 @@ struct list_item *add_item(const char* id, time_t valid) //insert_tail
 	return current;
 }
 
-struct list_item *insert_head(const char* id, time_t valid)
+struct list_item *wl_insert_head(const char* id, time_t valid)
 {
-	struct list_item *item = find_item(id);
+	struct list_item *item = wl_find_item(id);
 	if (item)
 		return item;
 
@@ -84,7 +84,7 @@ struct list_item *insert_head(const char* id, time_t valid)
 }
 
 
-void del_item(struct list_item *current)
+void wl_del_item(struct list_item *current)
 {
 	if (!current)
 		return;
@@ -109,7 +109,7 @@ void del_item(struct list_item *current)
 	free( current );
 }
 
-struct list_item * find_item(const char * id)
+struct list_item * wl_find_item(const char * id)
 {
 	struct list_item* current = wlist->first;
 	while( current != NULL ) {
@@ -121,7 +121,7 @@ struct list_item * find_item(const char * id)
 	return NULL;
 }
 
-void print_list(void)
+void wl_print(void)
 {
 	struct list_item* current = wlist->first;
 	if ( current == NULL ) {
@@ -137,7 +137,7 @@ void print_list(void)
 	return;
 }
 
-void destroy_list(void)
+void wl_destroy(void)
 {
 	struct list_item *current = wlist->first, *next_current = NULL;
 	while (current != NULL) {
@@ -151,7 +151,7 @@ void destroy_list(void)
 	wlist->items_count = 0;
 }
 
-void list_dumpf(const char* filename)
+void wl_dumpf(const char* filename)
 {
 	if (!filename)
 		return;
@@ -177,7 +177,7 @@ void list_dumpf(const char* filename)
 	fclose(fd);
 }
 
-void list_loadf(const char* filename)
+void wl_loadf(const char* filename)
 {
 	if (!filename)
 		return;
@@ -194,7 +194,7 @@ void list_loadf(const char* filename)
 	int ret;
 
 	while(fscanf(fd, "%8s = %ld\n", id, &valid) == 2) {
-		add_item(id, valid);
+		wl_add_item(id, valid);
 	}
 
 	fclose(fd);
