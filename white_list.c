@@ -4,15 +4,19 @@
 #include <time.h>
 #include "main.h"
 
+static struct list_ctx white_list;
+static struct list_ctx *wlist = &white_list;
+const char list_ram[] = "/tmp/whitelist.txt";
 
-void init_list(struct list_ctx *list)
+void init_list(void)
 {
-	memset (list, 0, sizeof (struct list_ctx));
+	memset (wlist, 0, sizeof (struct list_ctx));
+	list_loadf(list_ram);
 }
 
-struct list_item *add_item(struct list_ctx *list, const char* id, time_t valid) //insert_tail
+struct list_item *add_item(const char* id, time_t valid) //insert_tail
 {
-	struct list_item *item = find_item(list, id);
+	struct list_item *item = find_item(id);
 	if (item) {
 		item->valid = valid; //upd
 		return item;
@@ -30,22 +34,22 @@ struct list_item *add_item(struct list_ctx *list, const char* id, time_t valid) 
 	current->valid = valid;
 	
 
-	current->prev = list->last;
+	current->prev = wlist->last;
 	current->next = NULL;
-	if ( list->last != NULL )
-		list->last->next = current;
-	if ( list->first == NULL )
-		list->first = current;
+	if ( wlist->last != NULL )
+		wlist->last->next = current;
+	if ( wlist->first == NULL )
+		wlist->first = current;
 
-	list->items_count++;
+	wlist->items_count++;
 
-	list->last = current;
+	wlist->last = current;
 	return current;
 }
 
-struct list_item *insert_head(struct list_ctx *list, const char* id, time_t valid)
+struct list_item *insert_head(const char* id, time_t valid)
 {
-	struct list_item *item = find_item(list, id);
+	struct list_item *item = find_item(id);
 	if (item)
 		return item;
 
@@ -64,32 +68,32 @@ struct list_item *insert_head(struct list_ctx *list, const char* id, time_t vali
 
 
 	current->prev = NULL;
-	current->next = list->first;
+	current->next = wlist->first;
 
-	if ( list->last == NULL )
-		list->last = current;
+	if ( wlist->last == NULL )
+		wlist->last = current;
 
-	if (list->first != NULL)
-		list->first->prev = current;
+	if (wlist->first != NULL)
+		wlist->first->prev = current;
 
-	list->first = current;
+	wlist->first = current;
 
-	list->items_count++;
+	wlist->items_count++;
 
 	return current;
 }
 
 
-void del_item(struct list_ctx *list, struct list_item *current)
+void del_item(struct list_item *current)
 {
-	if (!list || !current)
+	if (!current)
 		return;
 
-	if ( list->first == current )
-		list->first = current->next;
+	if ( wlist->first == current )
+		wlist->first = current->next;
 
-	if ( list->last == current )
-		list->last = current->prev;
+	if ( wlist->last == current )
+		wlist->last = current->prev;
 
 	if ( current->next != NULL )
 		current->next->prev = current->prev;
@@ -97,17 +101,17 @@ void del_item(struct list_ctx *list, struct list_item *current)
 	if ( current->prev != NULL )
 		current->prev->next = current->next;
 
-	if (list->items_count)
-		list->items_count--;
+	if (wlist->items_count)
+		wlist->items_count--;
 	else
 		syslog (LOG_ERR, "items_count err");
 
 	free( current );
 }
 
-struct list_item * find_item(struct list_ctx *list, const char * id)
+struct list_item * find_item(const char * id)
 {
-	struct list_item* current = list->first;
+	struct list_item* current = wlist->first;
 	while( current != NULL ) {
 		if ( !strcmp(current->id, id) )
 			return current;
@@ -117,9 +121,9 @@ struct list_item * find_item(struct list_ctx *list, const char * id)
 	return NULL;
 }
 
-void print_list(struct list_ctx *list)
+void print_list(void)
 {
-	struct list_item* current = list->first;
+	struct list_item* current = wlist->first;
 	if ( current == NULL ) {
 		syslog(LOG_DEBUG, "wl empty");
 		return;
@@ -133,23 +137,23 @@ void print_list(struct list_ctx *list)
 	return;
 }
 
-void destroy_list(struct list_ctx *list)
+void destroy_list(void)
 {
-	struct list_item *current = list->first, *next_current = NULL;
+	struct list_item *current = wlist->first, *next_current = NULL;
 	while (current != NULL) {
 		next_current = current->next;
 		free( current );
 		current = next_current;
 	}
 
-	list->first = NULL;
-	list->last = NULL;
-	list->items_count = 0;
+	wlist->first = NULL;
+	wlist->last = NULL;
+	wlist->items_count = 0;
 }
 
-void list_dumpf(struct list_ctx *list, const char* filename)
+void list_dumpf(const char* filename)
 {
-	if (!list || !filename)
+	if (!filename)
 		return;
 
 	FILE *fd = fopen(filename, "w");
@@ -159,7 +163,7 @@ void list_dumpf(struct list_ctx *list, const char* filename)
 		return;
 	}
 
-	struct list_item* current = list->first;
+	struct list_item* current = wlist->first;
 	if ( current == NULL ) {
 		fclose(fd);
 		return;
@@ -173,9 +177,9 @@ void list_dumpf(struct list_ctx *list, const char* filename)
 	fclose(fd);
 }
 
-void list_loadf(struct list_ctx *list, const char* filename)
+void list_loadf(const char* filename)
 {
-	if (!list || !filename)
+	if (!filename)
 		return;
 
 	FILE *fd = fopen(filename, "r");
@@ -190,7 +194,7 @@ void list_loadf(struct list_ctx *list, const char* filename)
 	int ret;
 
 	while(fscanf(fd, "%8s = %ld\n", id, &valid) == 2) {
-		add_item(list, id, valid);
+		add_item(id, valid);
 	}
 
 	fclose(fd);
