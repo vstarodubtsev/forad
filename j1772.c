@@ -6,7 +6,7 @@ volatile enum j1772_state_t cur_state;
 volatile unsigned int state_changed;
 
 static pthread_t j1772_thread;
-static enum error_codes_t link_state = e_j1772_no_responce;
+static enum error_codes_t link_state = e_no_error;
 
 int is_door_open(void)
 {

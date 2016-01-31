@@ -2,6 +2,7 @@
 
 static enum main_state_t state;
 
+
 static void start_daemon(void)
 {
 	if (daemon(0, 0)) {
@@ -72,8 +73,6 @@ void on_rfid_card(unsigned int rfid_id)
 	}
 */
 }
-
-
 
 
 enum error_codes_t perform_selftest(void)
@@ -174,19 +173,38 @@ int main(int argc, char *argv[])
 	if (leds_thread_create())
 		return -1;
 
+	if (cs_thread_create())
+		return -1;
+
+	if (cp_server_thread_create())
+		return -1;
+
 	int periods = 0;
-	enum error_codes_t selftest_result = e_no_error;
 
-	perform_selftest();
+	cs_enqueue_request(send_boot_notify_sh, NULL, 0, 0, 0);
 
-	cp_server_thread_create();
+	enum error_codes_t selftest_result;
+
+	selftest_result = perform_selftest();
+
+	//avail_changed(enum error_codes_t selftest_result)
+	{
+		enum cs__ChargePointStatus cp_status = cs__ChargePointStatus__Available;
+		enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
+
+		if (selftest_result != e_no_error) {
+			syslog(LOG_ERR, "selftest_result %d", selftest_result);
+			cp_status = cs__ChargePointStatus__Unavailable;
+			cp_error = cs__ChargePointErrorCode__ConnectorLockFailure;
+		}
+
+		cs_enqueue_request(send_status_sh, NULL , 1, (int)cp_status, (int)cp_error); //TODO connector id
+	}
 
 	state = st_hello;
 	leds_set_mode(LEDS_GREEN_BLINK);
 	display_set_buf(oled_start, strlen(oled_start));
 
-	send_boot_notify();
-	send_status(0, cs__ChargePointStatus__Available, cs__ChargePointErrorCode__NoError);
 
 	while(1) {
 		int changed = 0;
@@ -410,6 +428,7 @@ int main(int argc, char *argv[])
 
 
 exit:
+	cs_thread_stop();
 	j1772_thread_stop();
 	display_thread_stop();
 	rfid_thread_stop();

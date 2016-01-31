@@ -91,10 +91,18 @@ int send_boot_notify(void)
 	breq1.meterSerialNumber = NULL;
 
 	if (soap_call___cs__BootNotification(soap1, factory_get_server_url(), NULL, &breq1, &bresp1) == SOAP_OK) {
+
+		//if (bresp1.currentTime)
+			//sync_time(*bresp1.currentTime);
+
+		if (bresp1.heartbeatInterval)
+			set_hb_interval(*bresp1.heartbeatInterval);
+
 		syslog(LOG_INFO, "boot status %s time %ld hb_int %d\n",
 			soap_cs__RegistrationStatus2s(soap1, bresp1.status),
 			bresp1.currentTime ? *bresp1.currentTime: 0,
 			bresp1.heartbeatInterval? *bresp1.heartbeatInterval: 0);
+
 		ret = 0;
 	} else {
 		syslog(LOG_ERR, "boot FAIL\n");
@@ -247,7 +255,7 @@ int start_transaction(int connector_id, const char *id_tag )
 }
 
 
-int stop_transaction(int tid, const char *id_tag, int meterval )
+int stop_transaction(int tid, const char *id_tag, int meterval)
 {
 	struct soap *soap1 = init_soap_client("/StopTransaction");
 
@@ -366,4 +374,3 @@ int send_diag_status(enum cs__DiagnosticsStatus status)
 
 	return ret;
 }
-

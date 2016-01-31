@@ -11,7 +11,7 @@ SOURCES = main.c gpio.c log.c serial.c j1772.c display.c rfid.c led.c \
 #gSOAP common sources
 SOURCES+= stdsoap2.c soapC.c
 #gSOAP client sources
-SOURCES+= soapClient.c cs_client.c
+SOURCES+= soapClient.c cs_client.c cs_sched.c
 #gSOAP server sources
 SOURCES+= soapServer.c cp_server.c
 
