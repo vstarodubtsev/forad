@@ -37,6 +37,7 @@ enum main_state_t {
 		st_rfid_ok,
 		st_rfid_deny,
 		st_auth_sending,
+		st_no_responce,
 		st_wait_door_open,
 		st_wait_door_close,
 		st_charge,

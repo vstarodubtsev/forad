@@ -168,7 +168,10 @@ static int cs_exec_request(void)
 
 	if ( 0!= method(current->sparam, current->param1, current->param2, current->param3) ) {
 		current->attemps_count++;
-		current->retry_timeout<<=1;
+
+		if (current->retry_timeout <= 64)
+			current->retry_timeout<<=1;
+
 		syslog(LOG_DEBUG, "%s failed %d attempts delay %d\n", methodname(current->method), current->attemps_count, current->retry_timeout);
 		return current->retry_timeout;
 	}

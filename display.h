@@ -25,6 +25,7 @@ extern char oled_error_j1772[DISP_BUF_SIZE];
 extern char oled_error_rfid[DISP_BUF_SIZE];
 
 extern char oled_cs_send[DISP_BUF_SIZE];
+extern char oled_no_resp[DISP_BUF_SIZE];
 
 extern int   display_set_buf(const char* buf, int actual_size);
 

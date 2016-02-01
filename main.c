@@ -1,7 +1,7 @@
 #include "main.h"
 
 static enum main_state_t state;
-
+static int periods;
 
 static void start_daemon(void)
 {
@@ -32,6 +32,7 @@ const char * get_state_txt(enum main_state_t state)
 		case st_rfid_ok:                      return "st_rfid_ok";
 		case st_rfid_deny:                    return "st_rfid_deny";
 		case st_auth_sending:                 return "st_auth_sending";
+		case st_no_responce:                  return "st_no_responce";
 		case st_wait_door_open:               return "st_wait_door_open";
 		case st_wait_door_close:              return "st_wait_door_close";
 		case st_charge:                       return "st_charge";
@@ -48,6 +49,7 @@ inline void change_state(enum main_state_t new_state)
 {
 	syslog(LOG_INFO, "%s => %s", get_state_txt(state), get_state_txt(new_state));
 	state = new_state;
+	periods = 0;
 }
 
 
@@ -253,8 +255,6 @@ int main(int argc, char *argv[])
 
 	wl_init();
 
-	int periods = 0;
-
 	cs_enqueue_request(send_boot_notify_sh, NULL, 0, 0, 0);
 
 	state = st_hello;
@@ -282,7 +282,6 @@ int main(int argc, char *argv[])
 			display_set_buf(oled_start, strlen(oled_start));
 
 			if (periods++ > 30) {
-				periods = 0;
 				change_state(st_selftest);
 			}
 
@@ -320,7 +319,6 @@ int main(int argc, char *argv[])
 			print_rfid_uid(get_latest_rfid(), oled_rfid_ok_id);
 
 			if (periods++ > 20) {
-				periods = 0;
 
 				//alloc new session
 				change_state(st_wait_door_open);
@@ -333,7 +331,6 @@ int main(int argc, char *argv[])
 			display_set_buf(oled_rfid_deny, strlen(oled_rfid_deny));
 
 			if (periods++ > 20) {
-				periods = 0;
 
 				change_state(st_wait_rfid);
 			}
@@ -346,10 +343,22 @@ int main(int argc, char *argv[])
 
 			//@ on_auth_result
 
-			if (periods++ > 40) { //timeout
-				periods = 0;
+			if (periods++ > 80) { //timeout
 
-				change_state(st_rfid_deny);
+				change_state(st_no_responce);
+			}
+
+		break;
+
+		case st_no_responce:
+			leds_set_mode(LEDS_GREEN);
+			display_set_buf(oled_no_resp, strlen(oled_no_resp));
+
+			//@ on_auth_result
+
+			if (periods++ > 40) { //timeout
+
+				change_state(st_wait_rfid);
 			}
 
 		break;
@@ -371,7 +380,6 @@ int main(int argc, char *argv[])
 			}
 
 			if (is_door_open()) {
-				periods = 0;
 				gpio_write(DOOR_MOTOR, GPIO_LOW);
 
 				socket_unlock();
@@ -456,7 +464,6 @@ int main(int argc, char *argv[])
 			}
 
 			if (is_door_open()) {
-				periods = 0;
 				gpio_write(DOOR_MOTOR, GPIO_LOW);
 
 				socket_unlock();
@@ -506,7 +513,6 @@ int main(int argc, char *argv[])
 			display_set_buf(oled_charge_finished, strlen(oled_charge_finished)); //++show result
 
 			if (periods++ > 20) {
-				periods = 0;
 				change_state(st_wait_rfid);
 			}
 
