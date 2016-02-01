@@ -1,6 +1,8 @@
 #ifndef WHITE_LIST_H_
 #define WHITE_LIST_H_
 
+#include "soapH.h"
+
 #define ID_SIZE 9
 
 struct list_item {
@@ -32,5 +34,7 @@ extern void wl_dump_ram(void);
 extern void wl_dump_rom(void);
 
 extern int  check_tag(const char* id);
+
+extern int update_white_list(const char *idtag, enum cs__AuthorizationStatus status, time_t *expiryDate);
 
 #endif //WHITE_LIST_H_

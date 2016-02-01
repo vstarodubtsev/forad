@@ -133,7 +133,7 @@ int send_authorize(const char *idtag)
 
 	if (soap_call___cs__Authorize(soap1, factory_get_server_url(), NULL, &req1, &resp1) == SOAP_OK) {
 
-		expiryDate = resp1.idTagInfo->expiryDate? *resp1.idTagInfo->expiryDate : 0; //infinity?
+		expiryDate = resp1.idTagInfo->expiryDate? *resp1.idTagInfo->expiryDate : 0;
 
 		syslog(LOG_INFO, "auth %s idtag %s parent %s time %ld valid %lds\n",
 			soap_cs__AuthorizationStatus2s(soap1, resp1.idTagInfo->status),
@@ -143,16 +143,7 @@ int send_authorize(const char *idtag)
 			expiryDate - time(NULL)
 		);
 
-		if ((resp1.idTagInfo->status == cs__AuthorizationStatus__Accepted ||
-		     resp1.idTagInfo->status == cs__AuthorizationStatus__ConcurrentTx) &&
-		     expiryDate > time(NULL))
-		{
-		    is_valid = 1;
-		    wl_add_item(idtag, expiryDate);
-		} else {
-			is_valid = 0;
-			wl_del_item_id(idtag);
-		}
+		is_valid = update_white_list(idtag, resp1.idTagInfo->status, resp1.idTagInfo->expiryDate);
 
 		on_auth_result(is_valid, idtag);
 		ret = 0;
@@ -237,7 +228,7 @@ int send_metervalues(int connector_id, int meterval )
 }
 
 
-int start_transaction(int connector_id, const char *id_tag )
+int start_transaction(int connector_id, const char *id_tag, int sess_id)
 {
 	struct soap *soap1 = init_soap_client("/StartTransaction");
 
@@ -262,6 +253,9 @@ int start_transaction(int connector_id, const char *id_tag )
 			startresp1.idTagInfo->expiryDate? *startresp1.idTagInfo->expiryDate - time(NULL): 0);
 
 		ret = startresp1.transactionId;
+
+		update_white_list(id_tag, startresp1.idTagInfo->status, startresp1.idTagInfo->expiryDate);
+
 	} else {
 		syslog(LOG_ERR, "StartT FAIL\n");
 		soap_print_fault(soap1, stderr);
@@ -274,7 +268,7 @@ int start_transaction(int connector_id, const char *id_tag )
 }
 
 
-int stop_transaction(int tid, const char *id_tag, int meterval)
+int stop_transaction(int tid, const char *id_tag, int meterval, int sess_id)
 {
 	struct soap *soap1 = init_soap_client("/StopTransaction");
 

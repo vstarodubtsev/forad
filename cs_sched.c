@@ -1,20 +1,26 @@
 #include "main.h"
 
+const char sessions_ram[] = "/tmp/sessions.txt";
+
 static pthread_t cs_thread;
 static pthread_mutex_t cs_mutex;
 static volatile int cs_terminate;
 static int hb_interval;
 static int hb_timer;
-
-static int transaction_id;
+static int sess_id_cnt;
 
 static struct cs_list_ctx cs_list1;
 static struct cs_list_ctx *cs_list = &cs_list1;
+
+static struct cs_session_ctx cs_session1;
+static struct cs_session_ctx *cs_sessions = &cs_session1;
 
 static void * cs_thread_handler(void *arg);
 static int cs_exec_request(void);
 static void cs_flush_queue(void);
 const char* methodname(int (*method)(const char* s1, int p1, int p2, int p3));
+
+static void cs_session_dumpf(const char* filename, struct cs_session* current);
 
 void set_hb_interval(int interval)
 {
@@ -28,12 +34,6 @@ int get_hb_interval(void)
 }
 
 
-int get_tid(void)
-{
-	return transaction_id;
-}
-
-
 int send_boot_notify_sh(const char *unused, int unused1, int unused2, int unused3)
 {
 	return send_boot_notify();
@@ -42,19 +42,19 @@ int send_boot_notify_sh(const char *unused, int unused1, int unused2, int unused
 
 int send_authorize_sh(const char *idtag, int unused0, int unused1, int unused2)
 {
-	return send_authorize(idtag/*, get_tid()*/);
+	return send_authorize(idtag);
 }
 
 
-int start_transaction_sh(const char *id_tag, int connector_id, int unused1, int unused2)
+int start_transaction_sh(const char *id_tag, int connector_id, int sess_id, int unused2)
 {
-	return start_transaction(connector_id, (const char *)id_tag);
+	return start_transaction(connector_id, (const char *)id_tag, sess_id);
 }
 
 
-int stop_transaction_sh(const char *id_tag, int tid, int meterval, int unused)
+int stop_transaction_sh(const char *id_tag, int tid, int meterval, int sess_id)
 {
-	return stop_transaction(get_tid(), id_tag, meterval);
+	return stop_transaction(cs_session_get_tid(sess_id), id_tag, meterval, sess_id);
 }
 
 int send_status_sh(const char *unused, int connector_id, int cp_status, int cp_errorcode)
@@ -65,6 +65,9 @@ int send_status_sh(const char *unused, int connector_id, int cp_status, int cp_e
 
 int cs_thread_create(void)
 {
+	memset(cs_list, 0, sizeof(struct cs_list_ctx));
+	memset(cs_sessions, 0, sizeof(struct cs_session_ctx));
+
 	int result = pthread_create(&cs_thread, NULL, cs_thread_handler, NULL);
 	if (result != 0) {
 		syslog(LOG_DEBUG, "Creating cs thread %s", strerror(errno));
@@ -272,4 +275,165 @@ static void cs_flush_queue(void)
 	pthread_mutex_unlock(&cs_mutex);
 
 	//printf("cs queue flushed\n");
+}
+
+
+int start_new_session (const char* idtag)
+{
+	if (!idtag)
+		return -1;
+
+	sess_id_cnt++;
+
+	struct cs_session *current = (struct cs_session* ) malloc( sizeof( struct cs_session ) );
+	if ( current == NULL ) {
+		syslog(LOG_ERR, "cs add: unable to malloc\n");
+		return -1;
+	}
+
+	memset(current, 0, sizeof( struct cs_session ));
+
+	current->sess_id;
+	current->idtag = strdup(idtag);
+	current->start_time = time(NULL);
+
+	//lock
+	current->prev = cs_sessions->last;
+	current->next = NULL;
+	if ( cs_sessions->last != NULL )
+		cs_sessions->last->next = current;
+	if ( cs_sessions->first == NULL )
+		cs_sessions->first = current;
+
+	cs_sessions->items_count++;
+
+	cs_sessions->last = current;
+	//unlock
+
+	return 0;
+}
+
+
+int finish_session(int sess_id)
+{
+	struct cs_session* current = find_session(sess_id);
+
+	if (!current)
+		return -1;
+
+	//lock
+	if ( cs_sessions->first == current )
+		cs_sessions->first = current->next;
+
+	if ( cs_sessions->last == current )
+		cs_sessions->last = current->prev;
+
+	if ( current->next != NULL )
+		current->next->prev = current->prev;
+
+	if ( current->prev != NULL )
+		current->prev->next = current->next;
+
+	if (cs_sessions->items_count)
+		cs_sessions->items_count--;
+	else
+		syslog (LOG_ERR, "sessions items_count err");
+	//unlock
+
+	cs_session_dumpf(sessions_ram, current);
+
+	free( current->idtag );
+	free( current->fin_idtag );
+	free( current );
+
+	return 0;
+}
+
+
+struct cs_session* find_session(int sess_id)
+{
+	struct cs_session* current = cs_sessions->first;
+	while( current != NULL ) {
+		if ( current->sess_id == sess_id )
+			return current;
+		current = current->next;
+	}
+
+	return NULL;
+}
+
+
+int cs_session_set_tid(int sess_id, int tid)
+{
+	struct cs_session* current = find_session(sess_id);
+
+	if (!current)
+		return -1;
+
+	current->tid = tid;
+
+	return 0;
+}
+
+
+int cs_session_set_finish_idtag(int sess_id, const char* fin_idtag)
+{
+	struct cs_session* current = find_session(sess_id);
+
+	if (!current || !fin_idtag)
+		return -1;
+
+	current->fin_idtag = strdup(fin_idtag);
+
+	return 0;
+}
+
+
+int cs_session_set_meter(int sess_id, int meterval)
+{
+	struct cs_session* current = find_session(sess_id);
+
+	if (!current)
+		return -1;
+
+	current->meterval = meterval;
+
+	return 0;
+}
+
+
+int cs_session_get_tid(int sess_id)
+{
+	struct cs_session* current = find_session(sess_id);
+
+	if (!current)
+		return -1;
+
+	return current->tid;
+}
+
+
+void cs_session_dumpf(const char* filename, struct cs_session* current)
+{
+	if (!filename || current == NULL)
+		return;
+
+	FILE *fd = fopen(filename, "a");
+
+	if (!fd) {
+		syslog (LOG_ERR, "Unable to dump sessions to file %s", filename);
+		return;
+	}
+
+	fprintf(fd, "id%d tag %s ftag%s tid %d meter %d time started %ld\n",
+		current->sess_id,
+		current->idtag,
+		current->fin_idtag,
+		current->tid,
+		current->meterval,
+		current->start_time
+	);
+	fprintf(fd, "=========end=================\n");
+
+	fclose(fd);
 }

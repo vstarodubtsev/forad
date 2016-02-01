@@ -243,3 +243,22 @@ int check_tag(const char* id)
 	}
 }
 
+
+int update_white_list(const char *idtag, enum cs__AuthorizationStatus status, time_t *expiryDate)
+{
+	int is_valid = 0;
+
+	time_t expiry = expiryDate? *expiryDate: 0;  //should it be infinity?
+
+	if ((status == cs__AuthorizationStatus__Accepted ||
+		 status == cs__AuthorizationStatus__ConcurrentTx) &&
+		 expiry > time(NULL))
+	{
+		is_valid = 1;
+		wl_add_item(idtag, expiry);
+	} else {
+		wl_del_item_id(idtag);
+	}
+
+	return is_valid;
+}
