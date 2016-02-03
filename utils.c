@@ -3,7 +3,7 @@
 #include <string.h>
 #include <time.h>
 #include <sys/time.h>
-#include "uuid.h"
+#include "utils.h"
 
 //Version 4 (random)
 const char *generate_uuid_v4(void)

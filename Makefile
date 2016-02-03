@@ -6,7 +6,7 @@ LDFLAGS+=
 #CFLAGS+= -DPC_BUILD
 
 SOURCES = main.c gpio.c log.c serial.c j1772.c display.c rfid.c led.c \
-          factory.c uuid.c white_list.c
+          factory.c utils.c white_list.c
 
 #gSOAP common sources
 SOURCES+= stdsoap2.c soapC.c
@@ -23,7 +23,7 @@ all: $(SOURCES) $(EXECUTABLE)
 	cp $(EXECUTABLE) /srv/tftp/
 
 $(EXECUTABLE): $(OBJECTS) ocpp12.nsmap
-	$(CC) $(LDFLAGS) $(OBJECTS) -o $@ -lpthread
+	$(CC) $(LDFLAGS) $(OBJECTS) -o $@ -lpthread -lrt
 
 .c.o:
 	$(CC) -c $(CFLAGS) $< -o $@
