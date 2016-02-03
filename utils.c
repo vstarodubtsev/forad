@@ -2,8 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <sys/time.h>
-#include "utils.h"
+#include "main.h"
 
 //Version 4 (random)
 const char *generate_uuid_v4(void)
@@ -44,4 +43,37 @@ const char *generate_uuid_v4(void)
 	uuid[UUUID_SIZE] = 0;
 
 	return uuid;
+}
+
+void set_timezone(void)
+{
+	setenv("TZ", "MSK-3", 0);
+}
+
+void sync_time(time_t server_time)
+{
+	time_t now = time(NULL);
+
+	struct timespec tp;
+	tp.tv_sec = server_time;
+	tp.tv_nsec = 0;
+
+	if (clock_settime( CLOCK_REALTIME, &tp ))
+		syslog(LOG_ERR, "Unable to set time: %s", strerror(errno));
+
+	time_t delt;
+
+	if (now > server_time)
+		delt = now - server_time;
+	else
+		delt = server_time - now;
+
+	//syslog(LOG_INFO,"%s: delt %ld", __func__, delt);
+
+	if (delt < 5)
+		return;
+
+	if (system("hwclock --systohc")) //synchonize hw_clock
+		syslog(LOG_ERR, "Unable to set hw time");
+
 }
