@@ -3,6 +3,20 @@
 static enum main_state_t state;
 static int periods;
 
+static int current_sess_id;
+static struct cs_session* current_session;
+static int rfid_id_for_new_session;
+
+
+
+int is_session_active(void)
+{
+	if (current_sess_id)
+		return 1;
+	else
+		return 0;
+}
+
 static void start_daemon(void)
 {
 	if (daemon(0, 0)) {
@@ -36,6 +50,10 @@ const char * get_state_txt(enum main_state_t state)
 		case st_wait_door_open:               return "st_wait_door_open";
 		case st_wait_door_close:              return "st_wait_door_close";
 		case st_charge:                       return "st_charge";
+		case st_rfid_ok_after_charge:         return "st_rfid_ok_after_charge";
+		case st_rfid_deny_after_charge:       return "st_rfid_deny_after_charge";
+		case st_auth_sending_after_charge:    return "st_auth_sending_after_charge";
+		case st_no_responce_after_charge:     return "st_no_responce_after_charge";
 		case st_wait_door_open_after_charge:  return "st_wait_door_open_after_charge";
 		case st_wait_door_close_after_charge: return "st_wait_door_close_after_charge";
 		case st_charge_finish:                return "st_charge_finish";
@@ -61,23 +79,55 @@ void on_rfid_card(unsigned int rfid_id)
 	//syslog(LOG_INFO, "rfid_card 0x%08x", rfid_id);
 	if ( state == st_wait_rfid ) {
 
+		if (current_sess_id != 0) {
+			syslog(LOG_ERR, "on_rfid_card wrong sess_id for new session");
+			return;
+		}
+
+		rfid_id_for_new_session = rfid_id;
+
 		//check_card
 		if (0 == check_tag(id)) {
-			change_state(st_rfid_ok);
 			syslog(LOG_INFO, "rfid_card accepted by wl 0x%s", id);
+			change_state(st_rfid_ok);
+
 		} else {
-			change_state(st_auth_sending);
 			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
 			cs_enqueue_request(send_authorize_sh, id, 0, 0, 0);
+			change_state(st_auth_sending);
+
 		}
 	}
 
-	if ( state == st_charge ) { //TODO check rfid id
-		gpio_write(PHASE3_SW, GPIO_LOW);
-		gpio_write(PHASE1_SW, GPIO_LOW);
+	if ( state == st_charge ) {
 
-		change_state(st_wait_door_open_after_charge);
-		syslog(LOG_INFO, "rfid_card accepted 0x%08x", rfid_id);
+		if (!current_sess_id || !current_session) {
+			syslog(LOG_ERR, "on_rfid_card when charge: no active session");
+			return;
+		}
+
+		const char *idtag = cs_session_get_idtag(current_sess_id);
+
+		if (!idtag) {
+			syslog(LOG_ERR, "No started idtag for session %d", current_sess_id);
+			return;
+
+		} else if (!strcmp(id, idtag)) {
+			syslog(LOG_INFO, "The same tags %s", idtag);
+			cs_session_set_finish_idtag(current_sess_id, id);
+			change_state(st_rfid_ok_after_charge);
+
+		} else if (0 == check_tag(id)) {
+			syslog(LOG_INFO, "rfid_card accepted 0x%08x sess %d", rfid_id, current_sess_id);
+			cs_session_set_finish_idtag(current_sess_id, id);
+			change_state(st_rfid_ok_after_charge);
+
+		} else {
+			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
+			cs_enqueue_request(send_authorize_sh, id, current_sess_id, 0, 0);
+			change_state(st_auth_sending_after_charge);
+		}
+
 	}
 
 /*	if ( state == st_charge_finish) {
@@ -91,15 +141,37 @@ void on_rfid_card(unsigned int rfid_id)
 }
 
 
-void on_auth_result(int is_valid, const char* rfid_id)
+void on_auth_result(int is_valid, const char* rfid_id, int sess_id)
 {
 	if ( state == st_auth_sending ) {
 
-		if (is_valid)
+		if (sess_id) {
+			syslog(LOG_ERR, "on_auth_result@start session exist");
+			return;
+		}
+
+		if (is_valid) {
 			change_state(st_rfid_ok);
-		else
+			//start session
+		} else {
 			change_state(st_rfid_deny);
+		}
+
+	} else if (state == st_auth_sending_after_charge) {
+
+		if (!sess_id) {
+			syslog(LOG_ERR, "on_auth_result@stop  session do not exist");
+			return;
+		}
+
+		if (is_valid) {
+			change_state(st_rfid_ok_after_charge);
+		} else {
+			change_state(st_rfid_deny_after_charge);
+		}
+
 	}
+
 }
 
 
@@ -314,13 +386,28 @@ int main(int argc, char *argv[])
 			//@ on_rfid_card
 		break;
 
-		case st_rfid_ok:
+		case st_rfid_ok: //st_start_transaction
 			leds_set_mode(LEDS_GREEN_BLINK);
-			print_rfid_uid(get_latest_rfid(), oled_rfid_ok_id);
+
+			if (!rfid_id_for_new_session)
+				syslog(LOG_ERR, "empty id for new session");
+
+			print_rfid_uid(rfid_id_for_new_session, oled_rfid_ok_id);
 
 			if (periods++ > 20) {
 
+				char id[ID_SIZE];
+				snprintf(id, ID_SIZE, "%08x", rfid_id_for_new_session);
+
+				rfid_id_for_new_session = 0;
+
 				//alloc new session
+				current_sess_id = start_new_session(id);
+				current_session = find_session(current_sess_id);
+				syslog(LOG_INFO, "start_new_session %d", current_sess_id);
+
+				cs_enqueue_request(start_transaction_sh, NULL, 1, current_sess_id, 0);
+
 				change_state(st_wait_door_open);
 			}
 
@@ -353,8 +440,6 @@ int main(int argc, char *argv[])
 		case st_no_responce:
 			leds_set_mode(LEDS_GREEN);
 			display_set_buf(oled_no_resp, strlen(oled_no_resp));
-
-			//@ on_auth_result
 
 			if (periods++ > 40) { //timeout
 
@@ -443,6 +528,74 @@ int main(int argc, char *argv[])
 			}
 
 			//@ on_rfid_card
+
+		break;
+
+		case st_rfid_deny_after_charge:
+
+			leds_set_mode(LEDS_RED_BLINK);
+			display_set_buf(oled_rfid_deny, strlen(oled_rfid_deny));
+
+			if (periods++ > 20) {
+
+				change_state(st_charge);
+			}
+
+		break;
+
+		case st_rfid_ok_after_charge: //st_stop_session
+
+			leds_set_mode(LEDS_GREEN_BLINK);
+
+			if (current_session && current_session->fin_idtag) {
+				print_rfid_uid_s(current_session->fin_idtag, oled_rfid_ok_id);
+			} else {
+				syslog(LOG_ERR, "st_stop_session: fin_idtag not set");
+				print_rfid_uid(0xFFFFFFFF, oled_rfid_ok_id);
+			}
+
+			if (periods++ > 20) {
+
+				gpio_write(PHASE3_SW, GPIO_LOW);
+				gpio_write(PHASE1_SW, GPIO_LOW);
+
+				if (current_sess_id) {
+					syslog(LOG_INFO, "st_stop_session: destroy sesson %d", current_sess_id);
+					cs_enqueue_request(stop_transaction_sh, current_session->fin_idtag, current_session->tid, get_wh(), current_sess_id);
+
+					current_sess_id = 0;
+					current_session = NULL;
+
+				} else {
+					syslog(LOG_ERR, "st_stop_session: session not found");
+				}
+
+				change_state(st_wait_door_open_after_charge);
+			}
+
+		break;
+
+		case st_auth_sending_after_charge:
+			leds_set_mode(LEDS_GREEN_BLINK);
+			display_set_buf(oled_cs_send, strlen(oled_cs_send));
+
+			//@ on_auth_result
+
+			if (periods++ > 80) { //timeout
+
+				change_state(st_no_responce_after_charge);
+			}
+
+		break;
+
+		case st_no_responce_after_charge:
+			leds_set_mode(LEDS_GREEN);
+			display_set_buf(oled_no_resp, strlen(oled_no_resp));
+
+			if (periods++ > 40) { //timeout
+
+				change_state(st_charge);
+			}
 
 		break;
 

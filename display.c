@@ -279,6 +279,21 @@ int print_time(void)
 	return 0;
 }
 
+void print_rfid_uid_s(const char* rfid_id, char* msgbuf)
+{
+	if (!rfid_id)
+		return;
+
+	unsigned int id;
+
+	if ( sscanf(rfid_id, "%08x", &id) == 1 )
+		print_rfid_uid(id, msgbuf);
+	else
+		print_rfid_uid(0xEEEEEEEE, msgbuf);
+
+}
+
+
 void print_rfid_uid(unsigned int rfid_id, char* msgbuf)
 {
 	int i;
@@ -295,9 +310,6 @@ void print_rfid_uid(unsigned int rfid_id, char* msgbuf)
 
 	display_set_buf(msgbuf, strlen(msgbuf));
 }
-
-#define PULSES_PER_KWH    1600
-#define PULSES_PER_10WH   16
 
 void print_watts(void)
 {

@@ -41,8 +41,8 @@ struct cs_session_ctx {
 
 
 extern int send_boot_notify_sh(const char *unused, int unused1, int unused2, int unused3);
-extern int send_authorize_sh(const char *idtag, int unused, int unused1, int unused2);
-extern int start_transaction_sh(const char *id_tag, int connector_id, int sess_id, int unused2);
+extern int send_authorize_sh(const char *idtag, int sess_id, int unused1, int unused2);
+extern int start_transaction_sh(const char *unused, int connector_id, int sess_id, int unused2);
 extern int stop_transaction_sh(const char *id_tag, int tid, int meterval, int sess_id);
 extern int send_status_sh(const char *unused, int connector_id, int cp_status, int cp_errorcode);
 
@@ -56,7 +56,11 @@ extern void set_hb_interval(int interval);
 extern int  get_hb_interval(void);
 
 
+extern int start_new_session(const char* idtag);
+extern int finish_session(int sess_id);
+
 extern int cs_session_get_tid(int sess_id);
+extern const char* cs_session_get_idtag(int sess_id);
 
 extern int cs_session_set_meter(int sess_id, int meterval);
 extern int cs_session_set_tid(int sess_id, int tid);

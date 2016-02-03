@@ -116,7 +116,7 @@ int send_boot_notify(void)
 }
 
 
-int send_authorize(const char *idtag)
+int send_authorize(const char *idtag, int sess_id)
 {
 	struct soap *soap1 = init_soap_client("/Authorize");
 
@@ -144,8 +144,8 @@ int send_authorize(const char *idtag)
 		);
 
 		is_valid = update_white_list(idtag, resp1.idTagInfo->status, resp1.idTagInfo->expiryDate);
+		on_auth_result(is_valid, idtag, sess_id);
 
-		on_auth_result(is_valid, idtag);
 		ret = 0;
 	} else {
 		syslog(LOG_ERR, "auth FAIL\n");
@@ -202,7 +202,7 @@ int send_metervalues(int connector_id, int meterval )
 	//memset(&mval1,0,sizeof mval1);
 
 	mreq1.connectorId = connector_id;
-	mreq1.__sizevalues = 2;
+	mreq1.__sizevalues = 1;
 
 	struct cs__MeterValue *mval1 = soap_malloc(soap1, sizeof (struct cs__MeterValue) * mreq1.__sizevalues);
 	mreq1.values = mval1;
@@ -210,7 +210,7 @@ int send_metervalues(int connector_id, int meterval )
 	int i;
 	for (i = 0; i < mreq1.__sizevalues; i++) {
 		mval1[i].timestamp = time(NULL);
-		mval1[i].value = meterval+i;
+		mval1[i].value = meterval;
 	}
 
 	if (soap_call___cs__MeterValues(soap1, factory_get_server_url(), NULL, &mreq1, &mresp1) == SOAP_OK) {
@@ -228,7 +228,7 @@ int send_metervalues(int connector_id, int meterval )
 }
 
 
-int start_transaction(int connector_id, const char *id_tag, int sess_id)
+int start_transaction(int connector_id, const char *id_tag)
 {
 	struct soap *soap1 = init_soap_client("/StartTransaction");
 

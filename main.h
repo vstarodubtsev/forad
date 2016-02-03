@@ -41,6 +41,10 @@ enum main_state_t {
 		st_wait_door_open,
 		st_wait_door_close,
 		st_charge,
+		st_rfid_ok_after_charge,
+		st_rfid_deny_after_charge,
+		st_auth_sending_after_charge,
+		st_no_responce_after_charge,
 		st_wait_door_open_after_charge,
 		st_wait_door_close_after_charge,
 		st_charge_finish
@@ -77,6 +81,8 @@ struct transaction_t
 };
 
 extern void on_rfid_card(unsigned int rfid_id);
-extern void on_auth_result(int is_valid, const char* rfid_id);
+extern void on_auth_result(int is_valid, const char* rfid_id, int sess_id);
+
+extern int is_session_active(void);
 
 #endif //MAIN_H_

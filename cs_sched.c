@@ -7,7 +7,7 @@ static pthread_mutex_t cs_mutex;
 static volatile int cs_terminate;
 static int hb_interval;
 static int hb_timer;
-static int sess_id_cnt;
+static int sess_id_cnt = 100000;
 
 static struct cs_list_ctx cs_list1;
 static struct cs_list_ctx *cs_list = &cs_list1;
@@ -40,22 +40,41 @@ int send_boot_notify_sh(const char *unused, int unused1, int unused2, int unused
 }
 
 
-int send_authorize_sh(const char *idtag, int unused0, int unused1, int unused2)
+int send_authorize_sh(const char *idtag, int sess_id, int unused1, int unused2)
 {
-	return send_authorize(idtag);
+	return send_authorize(idtag, sess_id);
 }
 
 
-int start_transaction_sh(const char *id_tag, int connector_id, int sess_id, int unused2)
+int start_transaction_sh(const char *unused, int connector_id, int sess_id, int unused2)
 {
-	return start_transaction(connector_id, (const char *)id_tag, sess_id);
+	struct cs_session *current = find_session(sess_id);
+	if (!current) {
+		syslog(LOG_ERR, "%s no session %d", __func__, sess_id);
+		return 0; //drop transmission
+	}
+
+	int tid = start_transaction(connector_id, current->idtag);
+
+	if (tid == -1)
+		return -1;
+
+	current->tid = tid;
+
+	return 0;
 }
 
 
 int stop_transaction_sh(const char *id_tag, int tid, int meterval, int sess_id)
 {
-	return stop_transaction(cs_session_get_tid(sess_id), id_tag, meterval, sess_id);
+	int ret = stop_transaction(cs_session_get_tid(sess_id), id_tag, meterval, sess_id);
+
+	if (0 == ret)
+		finish_session(sess_id);
+
+	return ret;
 }
+
 
 int send_status_sh(const char *unused, int connector_id, int cp_status, int cp_errorcode)
 {
@@ -111,8 +130,16 @@ static void * cs_thread_handler(void *arg)
 			hb_timer--;
 		} else if (hb_timer == 0){
 			hb_timer = get_hb_interval();
-			send_heartbeat(); //meter value? in transaction mode
-			syslog(LOG_DEBUG, "%s\n send_heartbeat by timeout", __func__);
+
+			if (is_session_active()) {
+				int wh = get_wh();
+				send_metervalues(1, wh);
+				syslog(LOG_DEBUG, "%s\n send_metervalues by timeout %dwh", __func__, wh);
+			} else {
+				send_heartbeat();
+				syslog(LOG_DEBUG, "%s\n send_heartbeat by timeout", __func__);
+			}
+
 		} //else unset yet
 
 		sleep(1);
@@ -169,7 +196,7 @@ static int cs_exec_request(void)
 
 	method = current->method;
 
-	if ( 0!= method(current->sparam, current->param1, current->param2, current->param3) ) {
+	if ( 0 != method(current->sparam, current->param1, current->param2, current->param3) ) {
 		current->attemps_count++;
 
 		if (current->retry_timeout <= 64)
@@ -293,7 +320,7 @@ int start_new_session (const char* idtag)
 
 	memset(current, 0, sizeof( struct cs_session ));
 
-	current->sess_id;
+	current->sess_id = sess_id_cnt;
 	current->idtag = strdup(idtag);
 	current->start_time = time(NULL);
 
@@ -310,7 +337,7 @@ int start_new_session (const char* idtag)
 	cs_sessions->last = current;
 	//unlock
 
-	return 0;
+	return current->sess_id;
 }
 
 
@@ -413,6 +440,17 @@ int cs_session_get_tid(int sess_id)
 }
 
 
+const char* cs_session_get_idtag(int sess_id)
+{
+	struct cs_session* current = find_session(sess_id);
+
+	if (!current)
+		return NULL;
+
+	return current->idtag;
+}
+
+
 void cs_session_dumpf(const char* filename, struct cs_session* current)
 {
 	if (!filename || current == NULL)
@@ -425,13 +463,14 @@ void cs_session_dumpf(const char* filename, struct cs_session* current)
 		return;
 	}
 
-	fprintf(fd, "id%d tag %s ftag%s tid %d meter %d time started %ld\n",
+	fprintf(fd, "id%d tag %s ftag%s tid %d meter %d time started %ld finished %ld\n",
 		current->sess_id,
 		current->idtag,
 		current->fin_idtag,
 		current->tid,
 		current->meterval,
-		current->start_time
+		current->start_time,
+		time(NULL)
 	);
 	fprintf(fd, "=========end=================\n");
 

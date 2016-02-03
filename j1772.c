@@ -79,6 +79,15 @@ unsigned long int get_watt_counter(unsigned long int offset, int* changed)
 	return watt_counter - offset;
 }
 
+int get_wh(void)
+{
+	 long int pulses = get_watt_counter(0, NULL);
+
+	 long int wh = (pulses * 10) / PULSES_PER_10WH;
+
+	 return (int)wh;
+}
+
 int parce_j1772_responce(char * responce)
 {
 	int i, val;
