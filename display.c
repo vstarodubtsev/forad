@@ -151,6 +151,12 @@ char oled_no_resp[DISP_BUF_SIZE] = {  //Нет связи с сервером
 	                            0
 	                            };
 
+char oled_blocked[DISP_BUF_SIZE] = {  //Станция недоступна
+	                            0x3E,0x3E,0x3E,0x3E,0x3E,0x3E,0x3E,0x3E,0x3E,0x3E,
+	                            0x3E,0xD1,0xF2,0xE0,0xED,0xF6,0xE8,0xFF,0x3E,0x3E,
+	                            0xED,0xE5,0xE4,0xEE,0xF1,0xF2,0xF3,0xEF,0xED,0xE0, //
+	                            0
+	                            };
 
 static pthread_t disp_thread;
 
@@ -241,24 +247,9 @@ int print_time(void)
 
 	localtime_r(&time_raw_format, &tm_time);
 
-	tm_time.tm_hour+3;
+	tm_time.tm_hour;
 	tm_time.tm_year+=1900;
 	tm_time.tm_mon+=1;
-/*
-	char buf[128];
-
-	snprintf(buf, sizeof buf,
-		"%4d-%02d-%02d %02d:%02d:%02d",
-		tm_time.tm_year,
-		tm_time.tm_mon,
-		tm_time.tm_mday,
-		tm_time.tm_hour,
-		tm_time.tm_min,
-		tm_time.tm_sec
-	);
-
-	syslog(LOG_INFO, "date %s", buf);
-*/
 
 	oled_date_time[11] = tm_time.tm_hour/10 + 0x26;
 	oled_date_time[12] = tm_time.tm_hour%10 + 0x26;

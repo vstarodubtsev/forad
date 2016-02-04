@@ -92,16 +92,22 @@ int send_boot_notify(void)
 
 	if (soap_call___cs__BootNotification(soap1, factory_get_server_url(), NULL, &breq1, &bresp1) == SOAP_OK) {
 
-		//if (bresp1.currentTime)
-			//sync_time(*bresp1.currentTime);
+		time_t cur_time = 0;
+
+		if (bresp1.currentTime) {
+			cur_time = *bresp1.currentTime;
+			sync_time(cur_time);
+		}
 
 		if (bresp1.heartbeatInterval)
 			set_hb_interval(*bresp1.heartbeatInterval);
 
 		syslog(LOG_INFO, "boot status %s time %ld hb_int %d\n",
 			soap_cs__RegistrationStatus2s(soap1, bresp1.status),
-			bresp1.currentTime ? *bresp1.currentTime: 0,
+			cur_time,
 			bresp1.heartbeatInterval? *bresp1.heartbeatInterval: 0);
+
+		on_boot_notification(bresp1.status == cs__RegistrationStatus__Accepted);
 
 		ret = 0;
 	} else {
@@ -174,7 +180,11 @@ int send_heartbeat(void)
 
 	if (soap_call___cs__Heartbeat(soap1, factory_get_server_url(), NULL, &hreq1, &hresp1) == SOAP_OK) {
 		syslog(LOG_INFO, "HB OK time %ld\n",  hresp1.currentTime);
+
+		sync_time(hresp1.currentTime);
+
 		ret = 0;
+
 	} else {
 		syslog(LOG_ERR, "HB FAIL\n");
 		soap_print_fault(soap1, stderr);

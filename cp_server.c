@@ -80,12 +80,13 @@ SOAP_FMAC5 int SOAP_FMAC6 __cp__ChangeAvailability(struct soap *soap1,
 	struct cp__ChangeAvailabilityRequest *cp__changeAvailabilityRequest,
 	struct cp__ChangeAvailabilityResponse *cp__changeAvailabilityResponse)
 {
-	cp__changeAvailabilityResponse->status = cp__AvailabilityStatus__Scheduled;
+	cp__changeAvailabilityResponse->status =
+		on_change_availability(cp__changeAvailabilityRequest->connectorId, cp__changeAvailabilityRequest->type);
 
 	syslog(LOG_INFO,
 		"ChangeAvailability req:\n  connectorId: %d type %s\n  Returned status %s\n\n",
 		cp__changeAvailabilityRequest->connectorId,
-		soap_cp__AvailabilityType2s(soap1,cp__changeAvailabilityRequest->type),
+		soap_cp__AvailabilityType2s(soap1, cp__changeAvailabilityRequest->type),
 		soap_cp__AvailabilityStatus2s(soap1, cp__changeAvailabilityResponse->status)
 	);
 
@@ -167,6 +168,7 @@ int cp_server_thread_create(void)
 		soap_destroy(cp_soap);
 		soap_end(cp_soap);
 		soap_free(cp_soap);
+		syslog(LOG_INFO, "Creating cp server thread %s", strerror(errno));
 		return -1;
 	}
 

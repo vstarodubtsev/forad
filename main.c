@@ -7,7 +7,8 @@ static int current_sess_id;
 static struct cs_session* current_session;
 static int rfid_id_for_new_session;
 
-
+static int is_registration_passed;
+static int is_blocked;
 
 int is_session_active(void)
 {
@@ -43,6 +44,7 @@ const char * get_state_txt(enum main_state_t state)
 		case st_hello:                        return "st_hello";
 		case st_selftest:                     return "st_selftest";
 		case st_wait_rfid:                    return "st_wait_rfid";
+		case st_blocked:                      return "st_blocked";
 		case st_rfid_ok:                      return "st_rfid_ok";
 		case st_rfid_deny:                    return "st_rfid_deny";
 		case st_auth_sending:                 return "st_auth_sending";
@@ -175,6 +177,36 @@ void on_auth_result(int is_valid, const char* rfid_id, int sess_id)
 }
 
 
+enum cp__AvailabilityStatus on_change_availability(int connector_id, enum cp__AvailabilityType type)
+{
+	enum cp__AvailabilityStatus status = cp__AvailabilityStatus__Accepted;
+
+	int is_blocked_new = -1;
+
+	if (type == cp__AvailabilityType__Inoperative) {
+		is_blocked_new = 1;
+	} else if (type == cp__AvailabilityType__Operative) {
+		is_blocked_new = 0;
+	}
+
+	if (is_blocked_new == -1) {
+		status = cp__AvailabilityStatus__Rejected;
+
+	} else if (is_blocked_new != is_blocked) {
+		is_blocked = is_blocked_new;
+		status = cp__AvailabilityStatus__Scheduled;
+	}
+
+	return status;
+}
+
+
+void on_boot_notification(int is_registered)
+{
+	is_registration_passed = is_registered;
+}
+
+
 enum error_codes_t perform_selftest(void)
 {
 	if (1 == gpio_read(POWER_PIN)) {
@@ -245,6 +277,14 @@ enum error_codes_t perform_selftest(void)
 		return e_sock_not_blocked;
 	}
 
+#if 0
+	if (!is_registration_passed) {
+		display_set_buf(oled_no_resp, strlen(oled_no_resp));
+		leds_set_mode(LEDS_RED_BLINK);
+		return e_unregisted;
+	}
+#endif
+
 	return e_no_error;
 }
 
@@ -259,15 +299,22 @@ void avail_changed(enum error_codes_t selftest_result)
 	enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
 	static int is_ok = 0;
 
-	if (selftest_result != e_no_error && is_ok) {
+	if (selftest_result == e_blocked && is_ok) {
+		is_ok = 0;
+		cp_status = cs__ChargePointStatus__Unavailable;
+		cp_error = cs__ChargePointErrorCode__NoError;
+
+	} else if (selftest_result != e_no_error && is_ok) {
 		is_ok = 0;
 		syslog(LOG_ERR, "selftest_result %d", selftest_result);
 		cp_status = cs__ChargePointStatus__Unavailable;
 		cp_error = cs__ChargePointErrorCode__ConnectorLockFailure;
+
 	} else if (selftest_result == e_no_error && !is_ok) {
 		is_ok = 1;
 		//cp_status = cs__ChargePointStatus__Available;
 		//cp_error = cs__ChargePointErrorCode__NoError;
+
 	} else {
 		return; //Status not changed
 	}
@@ -282,6 +329,8 @@ void avail_changed_occupation(int is_occupied)
 
 	if (is_occupied == is_occupied_last)
 		return; //Nothing changed
+	else
+		is_occupied_last = is_occupied;
 
 	enum cs__ChargePointStatus cp_status;
 	enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
@@ -299,6 +348,7 @@ void avail_changed_occupation(int is_occupied)
 int main(int argc, char *argv[])
 {
 	log_init(1);
+	set_timezone();
 	start_daemon();
 
 	factory_init();
@@ -338,8 +388,6 @@ int main(int argc, char *argv[])
 		int changed = 0;
 		int watt_changed = 0;
 		enum error_codes_t selftest_result;
-		enum cs__ChargePointStatus cp_status = cs__ChargePointStatus__Available;
-		enum cs__ChargePointErrorCode cp_error = cs__ChargePointErrorCode__NoError;
 		int j1772_state = (int)j1772_get_state(&changed);
 		unsigned long int watt = get_watt_counter(0, &watt_changed);
 
@@ -363,11 +411,10 @@ int main(int argc, char *argv[])
 
 			selftest_result = perform_selftest();
 			if (e_no_error == perform_selftest()) {
-				avail_changed(selftest_result);
 				change_state(st_wait_rfid);
-			} else {
-				avail_changed(selftest_result);
 			}
+
+			avail_changed(selftest_result);
 
 		break;
 
@@ -379,11 +426,27 @@ int main(int argc, char *argv[])
 
 			if (e_no_error != selftest_result) {
 				syslog(LOG_ERR, "error %d", selftest_result);
-				cs_enqueue_request(send_status_sh, NULL , 1, (int)cp_status, (int)cp_error);
 				change_state(st_selftest);
 			}
 
+			if (is_blocked) {
+				avail_changed(e_blocked);
+				change_state(st_blocked);
+			}
+
 			//@ on_rfid_card
+			//@ on_change_availability
+		break;
+
+		case st_blocked:
+			leds_set_mode(LEDS_OFF);
+			display_set_buf(oled_blocked, strlen(oled_blocked));
+
+			if (!is_blocked) {
+				change_state(st_selftest);
+			}
+
+			//@ on_change_availability
 		break;
 
 		case st_rfid_ok: //st_start_transaction
@@ -407,6 +470,7 @@ int main(int argc, char *argv[])
 				syslog(LOG_INFO, "start_new_session %d", current_sess_id);
 
 				cs_enqueue_request(start_transaction_sh, NULL, 1, current_sess_id, 0);
+				avail_changed_occupation(1);
 
 				change_state(st_wait_door_open);
 			}
@@ -562,7 +626,7 @@ int main(int argc, char *argv[])
 				if (current_sess_id) {
 					syslog(LOG_INFO, "st_stop_session: destroy sesson %d", current_sess_id);
 					cs_enqueue_request(stop_transaction_sh, current_session->fin_idtag, current_session->tid, get_wh(), current_sess_id);
-
+					avail_changed_occupation(0);
 					current_sess_id = 0;
 					current_session = NULL;
 

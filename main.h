@@ -21,7 +21,7 @@
 #include "factory.h"
 #include "cp_server.h"
 #include "cs_client.h"
-#include "uuid.h"
+#include "utils.h"
 #include "white_list.h"
 #include "cs_sched.h"
 
@@ -34,6 +34,7 @@ enum main_state_t {
 		st_hello = 0,
 		st_selftest,
 		st_wait_rfid,
+		st_blocked,
 		st_rfid_ok,
 		st_rfid_deny,
 		st_auth_sending,
@@ -64,6 +65,10 @@ enum error_codes_t {
 	e_rfid_no_card,         //no card present
 	e_door_open,            //door open
 
+//OCPP conditions
+	e_unregisted,
+	e_blocked,
+
 //network errors
 	e_sock_not_blocked,     //j1772 socket not blocked
 	e_no_connection,
@@ -82,6 +87,8 @@ struct transaction_t
 
 extern void on_rfid_card(unsigned int rfid_id);
 extern void on_auth_result(int is_valid, const char* rfid_id, int sess_id);
+extern enum cp__AvailabilityStatus on_change_availability(int connector_id, enum cp__AvailabilityType type);
+extern void on_boot_notification(int is_registered);
 
 extern int is_session_active(void);
 

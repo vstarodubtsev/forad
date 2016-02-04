@@ -5,8 +5,8 @@ const char sessions_ram[] = "/tmp/sessions.txt";
 static pthread_t cs_thread;
 static pthread_mutex_t cs_mutex;
 static volatile int cs_terminate;
-static int hb_interval;
-static int hb_timer;
+static int hb_interval = -1;
+static int hb_timer = -1;
 static int sess_id_cnt = 100000;
 
 static struct cs_list_ctx cs_list1;
