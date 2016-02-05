@@ -4,7 +4,7 @@
 #define MODEL     "Fora"
 #define SN        "101"    //Must be read from ROM
 #define BOX_SN    "0"      //Must be read from ROM
-#define FW_VER    "1.00"   //Use git version?
+#define FW_VER    "1.0.1"
 #define CP_PORT    8080
 
 static  int cp_port = CP_PORT;
