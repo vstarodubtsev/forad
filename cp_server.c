@@ -15,7 +15,7 @@ static int create_soap_header_server(struct soap *soap1, const char* action)
 
 	if (soap1->header) {
 
-		if (soap1->header->cp__chargeBoxIdentity)
+		if (soap1->header->cp__chargeBoxIdentity) //TODO compare with station id
 			header->cp__chargeBoxIdentity = soap_strdup(soap1, soap1->header->cp__chargeBoxIdentity);
 
 		if (soap1->header->wsa5__ReplyTo && soap1->header->wsa5__ReplyTo->Address)
@@ -127,7 +127,13 @@ SOAP_FMAC5 int SOAP_FMAC6 __cp__RemoteStartTransaction(struct soap *soap1,
 	struct cp__RemoteStartTransactionRequest *cp__remoteStartTransactionRequest,
 	struct cp__RemoteStartTransactionResponse *cp__remoteStartTransactionResponse)
 {
-	cp__remoteStartTransactionResponse->status = cp__RemoteStartStopStatus__Accepted;
+	cp__remoteStartTransactionResponse->status = cp__RemoteStartStopStatus__Rejected;
+
+	const char *id_tag = cp__remoteStartTransactionRequest->idTag;
+	int connectorId = cp__remoteStartTransactionRequest->connectorId? *cp__remoteStartTransactionRequest->connectorId: 0;
+
+	if (id_tag)
+		cp__remoteStartTransactionResponse->status = on_remote_start_transaction(connectorId, id_tag);
 
 	syslog(LOG_INFO,
 		"RemoteStartTransaction req:\n  idtag %X connectorId: %d\n  Returned status %s\n\n",
@@ -145,7 +151,8 @@ SOAP_FMAC5 int SOAP_FMAC6 __cp__RemoteStopTransaction(struct soap *soap1,
 	struct cp__RemoteStopTransactionRequest *cp__remoteStopTransactionRequest,
 	struct cp__RemoteStopTransactionResponse *cp__remoteStopTransactionResponse)
 {
-	cp__remoteStopTransactionResponse->status = cp__RemoteStartStopStatus__Rejected;
+	cp__remoteStopTransactionResponse->status =
+		on_remote_stop_transaction(cp__remoteStopTransactionRequest->transactionId);
 
 	syslog(LOG_INFO,
 		"RemoteStopTransaction req:\n  transaction id %d\n  Returned status %s\n\n",

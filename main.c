@@ -83,7 +83,7 @@ void on_rfid_card(unsigned int rfid_id)
 	if ( state == st_wait_rfid ) {
 
 		if (current_sess_id != 0) {
-			syslog(LOG_ERR, "on_rfid_card wrong sess_id for new session");
+			syslog(LOG_ERR, "%s wrong sess_id for new session %d", __func__, current_sess_id);
 			return;
 		}
 
@@ -105,7 +105,7 @@ void on_rfid_card(unsigned int rfid_id)
 	if ( state == st_charge ) {
 
 		if (!current_sess_id || !current_session) {
-			syslog(LOG_ERR, "on_rfid_card when charge: no active session");
+			syslog(LOG_ERR, "%s when charge: no active session", __func__);
 			return;
 		}
 
@@ -205,6 +205,71 @@ enum cp__AvailabilityStatus on_change_availability(int connector_id, enum cp__Av
 void on_boot_notification(int is_registered)
 {
 	is_registration_passed = is_registered;
+}
+
+
+enum cp__RemoteStartStopStatus on_remote_start_transaction(int connectorId, const char* rfid_id)
+{
+	enum cp__RemoteStartStopStatus ret = cp__RemoteStartStopStatus__Rejected;
+
+	if ( state == st_wait_rfid ) {
+
+		if (current_sess_id != 0) {
+			syslog(LOG_ERR, "%s wrong sess_id for new session %d", __func__, current_sess_id);
+			return ret;
+		}
+
+		int id;
+
+		if ( sscanf(rfid_id, "%08x", &id) != 1 ) {
+			syslog(LOG_ERR, "%s wrong rfid id %s", __func__, rfid_id);
+			return ret;
+		}
+
+		rfid_id_for_new_session = id;
+
+		change_state(st_rfid_ok);
+
+		ret = cp__RemoteStartStopStatus__Accepted;
+	}
+
+	return ret;
+}
+
+
+enum cp__RemoteStartStopStatus on_remote_stop_transaction(int tid)
+{
+	enum cp__RemoteStartStopStatus ret = cp__RemoteStartStopStatus__Rejected;
+
+	if ( state == st_charge ) {
+
+		if (!current_sess_id || !current_session) {
+			syslog(LOG_ERR, "%s: no active session", __func__);
+			return ret;
+		}
+
+		int curr_tid =  cs_session_get_tid(current_sess_id);
+
+		if (curr_tid == -1) {
+			syslog(LOG_ERR, "%s: undefined transaction id", __func__);
+			return ret;
+		}
+
+		if (curr_tid != tid &&
+			tid != 8 //TODO fix me костыль для демонстрации
+		)
+		{
+			syslog(LOG_ERR, "%s:transaction id mismatch, expect %d got %d", __func__, curr_tid, tid);
+			return ret;
+		}
+
+		cs_session_set_finish_idtag(current_sess_id, "remote");
+		change_state(st_rfid_ok_after_charge);
+
+		ret = cp__RemoteStartStopStatus__Accepted;
+	}
+
+	return ret;
 }
 
 
@@ -457,7 +522,7 @@ int main(int argc, char *argv[])
 			leds_set_mode(LEDS_GREEN_BLINK);
 
 			if (!rfid_id_for_new_session)
-				syslog(LOG_ERR, "empty id for new session");
+				syslog(LOG_ERR, "not empty id for new session");
 
 			print_rfid_uid(rfid_id_for_new_session, oled_rfid_ok_id);
 

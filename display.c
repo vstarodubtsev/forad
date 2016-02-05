@@ -277,7 +277,9 @@ void print_rfid_uid_s(const char* rfid_id, char* msgbuf)
 
 	unsigned int id;
 
-	if ( sscanf(rfid_id, "%08x", &id) == 1 )
+	if (!strcmp(rfid_id, "remote"))
+		print_rfid_uid(0xDDDDDDDD, msgbuf); //TODO message
+	else if ( sscanf(rfid_id, "%08x", &id) == 1 )
 		print_rfid_uid(id, msgbuf);
 	else
 		print_rfid_uid(0xEEEEEEEE, msgbuf);
