@@ -72,10 +72,12 @@ int readoptionsfile(const char* fname)
 
 	memset(buffer, 0, sizeof(buffer));
 
-	syslog(LOG_DEBUG, "Reading configuration from file %s\n", fname);
-
-	if(!(hfile = fopen(fname, "r")))
+	if(!(hfile = fopen(fname, "r"))) {
+		syslog(LOG_DEBUG, "Unable to read conf from file %s\n", fname);
 		return -1;
+	}
+
+	syslog(LOG_DEBUG, "Reading configuration from file %s\n", fname);
 
 	while(fgets(buffer, sizeof(buffer), hfile))	{
 

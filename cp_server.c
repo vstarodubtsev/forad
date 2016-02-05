@@ -163,7 +163,7 @@ int cp_server_thread_create(void)
 {
 	cp_soap = soap_new1(SOAP_XML_INDENT);
 
-	if (!soap_valid_socket(soap_bind(cp_soap, NULL, get_souce_port(), 100))) {
+	if (!soap_valid_socket(soap_bind(cp_soap, NULL, get_source_port(), 100))) {
 		soap_print_fault(cp_soap, stderr);
 		soap_destroy(cp_soap);
 		soap_end(cp_soap);

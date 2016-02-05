@@ -18,6 +18,7 @@ int is_session_active(void)
 		return 0;
 }
 
+
 static void start_daemon(void)
 {
 	if (daemon(0, 0)) {
@@ -349,6 +350,9 @@ int main(int argc, char *argv[])
 {
 	log_init(1);
 	set_timezone();
+
+	readoptionsfile(CONF_FILE);
+
 	start_daemon();
 
 	factory_init();

@@ -24,10 +24,11 @@
 #include "utils.h"
 #include "white_list.h"
 #include "cs_sched.h"
+#include "options.h"
 
 
 #define PID_FILE "/var/run/forad.pid"
-
+#define CONF_FILE "/etc/fora.conf"
 
 //states
 enum main_state_t {
@@ -79,11 +80,6 @@ enum error_codes_t {
 
 };
 
-struct transaction_t
-{
-	unsigned int authorized_rfid;
-
-};
 
 extern void on_rfid_card(unsigned int rfid_id);
 extern void on_auth_result(int is_valid, const char* rfid_id, int sess_id);
