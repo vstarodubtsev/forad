@@ -26,6 +26,8 @@
 #define BLUE_LED		50	//PINID_LCD_D18		1.18
 #define PHASE3_SW		53	//PINID_LCD_D21		1.21
 #define PHASE1_SW		54	//PINID_LCD_D22		1.22
+#define RCCB_FRESET		52	//PINID_LCD_D20		1.20 //residual-current circuit breaker
+#define RCCB_TEST		55	//PINID_LCD_D23		1.23
 #define DOOR_MOTOR		56	//PINID_LCD_D24		1.24
 #define SOCKET_MOTOR1	48	//PINID_LCD_D16		1.16
 #define SOCKET_MOTOR2	47	//PINID_LCD_D15		1.15
@@ -36,5 +38,6 @@
 #define POWER_PIN		46	//PINID_LCD_D14		1.14
 #define DOOR_PIN		45	//PINID_LCD_D13		1.13
 #define SOCKET_PIN		49	//PINID_LCD_D17		1.17
+#define RCCB_PIN		41	//PINID_LCD_D09		1.9
 
 #endif //BOARD_H_
