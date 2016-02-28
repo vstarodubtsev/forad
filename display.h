@@ -29,6 +29,7 @@ extern char oled_no_resp[DISP_BUF_SIZE];
 extern char oled_blocked[DISP_BUF_SIZE];
 
 extern int   display_set_buf(const char* buf, int actual_size);
+extern int   display_set_msg_utf8(const char* buf);
 
 extern int   display_thread_create(void);
 extern int   display_thread_stop(void);

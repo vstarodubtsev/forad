@@ -304,6 +304,73 @@ void print_rfid_uid(unsigned int rfid_id, char* msgbuf)
 	display_set_buf(msgbuf, strlen(msgbuf));
 }
 
+/**
+ * //http://www.utf8-chartable.de/unicode-utf8-table.pl?start=1024
+ */
+int display_set_msg_utf8(const char* buf)
+{
+	if (!buf)
+		return -1;
+
+	int len = strlen(buf);
+
+	char outbuf[DISP_BUF_SIZE];
+	memset(outbuf, BLANK_SYMBOL, DISP_BUF_SIZE);
+
+	int i, j;
+	for (i = 0, j = 0; j < DISP_BUF_SIZE, i < len; ) {
+
+		unsigned char symbol = buf[i++];
+
+		if        ((symbol >= '0') && (symbol <= '9')) {
+			outbuf[j++] = symbol - '0' + 0x26;
+		} else if ((symbol >= 'a') && (symbol <= 'z')) {
+			outbuf[j++] = symbol - 'a' + 0x61;
+		} else if ((symbol >= 'A') && (symbol <= 'Z')) {
+			outbuf[j++] = symbol - 'A' + 0x41;
+		} else if (symbol == 0xD0) {
+			symbol = buf[i++];
+			if ((symbol >= 0x90) && (symbol <= 0xAF)) { //А Я
+				outbuf[j++] = symbol - 0x90 + 0xC0;
+			} else if ((symbol >= 0xB0) && (symbol <= 0xBF)) { //а п
+				outbuf[j++] = symbol - 0xB0 + 0xE0;
+			}
+
+		} else if (symbol == 0xD1) {
+			symbol = buf[i++];
+			if ((symbol >= 0x80) && (symbol <= 0x8F)) { //р я
+				outbuf[j++] = symbol - 0x80 + 0xF0;
+			}
+
+		} else if (symbol >= 0x80) {
+			;
+		} else if (symbol == ':') {
+			outbuf[j++] = 0x3A;
+		} else if (symbol == '.') {
+			outbuf[j++] = 0x3B;
+		} else if (symbol == '-') {
+			outbuf[j++] = 0x3C;
+		} else if (symbol == ',') {
+			outbuf[j++] = 0x3D;
+		} else if (symbol == ' ') {
+			outbuf[j++] = BLANK_SYMBOL; //orig 0x20
+		} else if (symbol == 0) {
+			break;
+		} else {
+			//syslog(LOG_DEBUG, "unknown symbol %c ", symbol);
+			outbuf[j++] = BLANK_SYMBOL;
+		}
+
+	}
+
+	if ( memcmp(disp_buf, outbuf, DISP_BUF_SIZE) ) {
+		memcpy(disp_buf, outbuf, DISP_BUF_SIZE);
+		//complete_buf(len-1);
+	}
+
+	return 0;
+}
+
 void print_watts(void)
 {
 	char* msgbuf = oled_watts_below10;
