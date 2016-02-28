@@ -59,19 +59,20 @@ enum error_codes_t {
 	e_no_power,             //no power
 	e_3phase_swich_off,     //switch turned off
 	e_1phase_swich_off,     //switch turned off
+	e_rccb_off,             //rccb   turned off
 	e_j1772_no_responce,    //j1772 no responce
 	e_j1772,                //j1772 generic error
 	e_j1772_connected,      //j1772 has conneced vehicle
 	e_rfid_no_responce,     //no responce from rfid
 	e_rfid_no_card,         //no card present
 	e_door_open,            //door open
+	e_sock_not_blocked,     //j1772 socket not blocked
 
 //OCPP conditions
 	e_unregisted,
 	e_blocked,
 
 //network errors
-	e_sock_not_blocked,     //j1772 socket not blocked
 	e_no_connection,
 	e_no_serv_resp,
 

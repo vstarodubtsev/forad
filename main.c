@@ -343,6 +343,12 @@ enum error_codes_t perform_selftest(void)
 		return e_sock_not_blocked;
 	}
 
+	if ( !rccb_ok() ) {
+		display_set_msg_utf8("             УЗО    отключено");
+		leds_set_mode(LEDS_OFF);
+		return e_rccb_off;
+	}
+
 #if 0
 	if (!is_registration_passed) {
 		display_set_buf(oled_no_resp, strlen(oled_no_resp));
