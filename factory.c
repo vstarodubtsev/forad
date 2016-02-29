@@ -91,7 +91,17 @@ const char *get_souce_url(void)
 	if (url)
 		return url;
 
-	//TODO pptp + iproute2
+	const char* source_ip = get_ip4(get_gateway_iface());
+
+	if (source_ip) {
+		int port = get_source_port();
+		static char buf[INET_ADDRSTRLEN + 15];
+
+		snprintf(buf, sizeof buf, "http://%s:%d", source_ip, port);
+
+		return buf;
+	}
+
 	return "http://cp_station_unset.grpz.ru:8081";
 }
 
