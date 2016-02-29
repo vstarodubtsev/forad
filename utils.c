@@ -2,6 +2,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <sys/ioctl.h>
+#include <netinet/in.h>
+#include <net/if.h>
+#include <arpa/inet.h>
+
 #include "main.h"
 
 //Version 4 (random)
@@ -76,4 +83,69 @@ void sync_time(time_t server_time)
 	if (system("hwclock --systohc")) //synchonize hw_clock
 		syslog(LOG_ERR, "Unable to set hw time");
 
+}
+
+const char* get_ip4(const char* ifname)
+{
+	static char buf[INET_ADDRSTRLEN];
+
+	if (!ifname)
+		return NULL;
+
+	int fd;
+	struct ifreq ifr;
+
+	fd = socket(AF_INET, SOCK_DGRAM, 0);
+
+	ifr.ifr_addr.sa_family = AF_INET;
+
+	strncpy(ifr.ifr_name, ifname, IFNAMSIZ-1);
+
+	int ret = ioctl(fd, SIOCGIFADDR, &ifr);
+
+	close(fd);
+
+	if (ret)
+		return NULL;
+
+	struct sockaddr_in* ipaddr = (struct sockaddr_in*)&ifr.ifr_addr;
+	struct in_addr *act = &(ipaddr->sin_addr);
+
+	strncpy(buf, inet_ntoa(*act), INET_ADDRSTRLEN-1);
+
+	buf[INET_ADDRSTRLEN-1] = 0;
+
+	return buf;
+}
+
+const char* get_gateway_iface(void)
+{
+	static char gateway[IFNAMSIZ];
+
+	FILE* fp = popen("route -n | grep '^0.0.0.0' | awk '{print $8}'", "r");
+	char line[IFNAMSIZ];
+
+	if (!fp)
+		return NULL;
+
+	int exists = 0;
+
+	while(fgets(line, sizeof(line), fp) != NULL) {
+		strncpy(gateway, line, IFNAMSIZ-1);
+		gateway[IFNAMSIZ-1] = 0;
+
+		char *pos = strchr(gateway, '\n');
+		if (pos)
+			*pos = 0;
+
+		exists++;
+		break;
+	}
+
+	pclose(fp);
+
+	if (exists)
+		return gateway;
+	else
+		return NULL;
 }

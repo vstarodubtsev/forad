@@ -17,4 +17,7 @@ static inline void strncpyt(char *dst, const char *src, size_t len)
 	dst[len-1] = '\0';
 }
 
+const char* get_gateway_iface(void);
+const char* get_ip4(const char* ifname);
+
 #endif //UTILS_H_
