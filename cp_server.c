@@ -34,6 +34,22 @@ static int create_soap_header_server(struct soap *soap1, const char* action)
 	return 0;
 }
 
+static int check_chargeBox_id(struct soap *soap1)
+{
+	if (!soap1 || !soap1->header)
+		return SOAP_ERR;
+
+	const char *id = soap1->header->cp__chargeBoxIdentity;
+
+	if (!id)
+		return SOAP_ERR;
+
+	if (strcmp(id, factory_get_chargeboxident()))
+		return SOAP_MISSING_ID;
+
+	return SOAP_OK;
+}
+
 SOAP_FMAC5 int SOAP_FMAC6 SOAP_ENV__Fault(struct soap *soap1,
 	char *faultcode,
 	char *faultstring,
