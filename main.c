@@ -377,13 +377,11 @@ enum error_codes_t perform_selftest(void)
 		return e_rccb_off;
 	}
 
-#if 0
 	if (!is_registration_passed) {
 		display_set_buf(oled_no_resp, strlen(oled_no_resp));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_unregisted;
 	}
-#endif
 
 	return e_no_error;
 }
@@ -491,11 +489,11 @@ int main(int argc, char *argv[])
 		int changed = 0;
 		int watt_changed = 0;
 		enum error_codes_t selftest_result;
-		int j1772_state = (int)j1772_get_state(&changed);
-		unsigned long int watt = get_watt_counter(0, &watt_changed);
+		//int j1772_state = (int)j1772_get_state(&changed);
+		//unsigned long int watt = get_watt_counter(0, &watt_changed);
 
-		if (changed || watt_changed)
-			syslog(LOG_INFO, "door %d: w=%lu, st%d changed%d %d\n", is_door_open(), watt, j1772_state, changed, watt_changed);
+		//if (changed || watt_changed)
+		//	syslog(LOG_INFO, "door %d: w=%lu, st%d changed%d %d\n", is_door_open(), watt, j1772_state, changed, watt_changed);
 
 		//syslog(LOG_INFO, "state %d", (int)state);
 
