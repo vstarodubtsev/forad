@@ -87,8 +87,9 @@ extern void on_auth_result(int is_valid, const char* rfid_id, int sess_id);
 extern enum cp__AvailabilityStatus on_change_availability(int connector_id, enum cp__AvailabilityType type);
 extern void on_boot_notification(int is_registered);
 
-enum cp__RemoteStartStopStatus on_remote_start_transaction(int connectorId, const char* rfid_id);
-enum cp__RemoteStartStopStatus on_remote_stop_transaction(int tid);
+extern enum cp__RemoteStartStopStatus on_remote_start_transaction(int connectorId, const char* rfid_id);
+extern enum cp__RemoteStartStopStatus on_remote_stop_transaction(int tid);
+extern enum cp__UnlockStatus on_unlock_connector(int cid);
 
 extern int is_session_active(void);
 

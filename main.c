@@ -255,9 +255,7 @@ enum cp__RemoteStartStopStatus on_remote_stop_transaction(int tid)
 			return ret;
 		}
 
-		if (curr_tid != tid &&
-			tid != 8 //TODO fix me костыль для демонстрации
-		)
+		if (curr_tid != tid)
 		{
 			syslog(LOG_ERR, "%s:transaction id mismatch, expect %d got %d", __func__, curr_tid, tid);
 			return ret;
@@ -267,6 +265,36 @@ enum cp__RemoteStartStopStatus on_remote_stop_transaction(int tid)
 		change_state(st_rfid_ok_after_charge);
 
 		ret = cp__RemoteStartStopStatus__Accepted;
+	}
+
+	return ret;
+}
+
+enum cp__UnlockStatus on_unlock_connector(int cid)
+{
+	//TODO cid usage
+
+	enum cp__UnlockStatus ret = cp__UnlockStatus__Rejected;
+
+	if ( state == st_charge ) {
+
+		if (!current_sess_id || !current_session) {
+			syslog(LOG_ERR, "%s: no active session", __func__);
+			return ret;
+		}
+
+		int curr_tid =  cs_session_get_tid(current_sess_id);
+
+		if (curr_tid == -1) {
+			syslog(LOG_ERR, "%s: undefined transaction id", __func__);
+			return ret;
+		}
+
+		cs_session_set_finish_idtag(current_sess_id, "remote");
+
+		change_state(st_rfid_ok_after_charge);
+
+		ret = cp__UnlockStatus__Accepted;
 	}
 
 	return ret;

@@ -69,9 +69,9 @@ SOAP_FMAC5 int SOAP_FMAC6 __cp__UnlockConnector(struct soap *soap1,
 	struct cp__UnlockConnectorRequest *cp__unlockConnectorRequest,
 	struct cp__UnlockConnectorResponse *cp__unlockConnectorResponse)
 {
-	cp__unlockConnectorResponse->status = cp__UnlockStatus__Accepted;
-
 	//TODO check chargeBoxIdentity
+
+	cp__unlockConnectorResponse->status = on_unlock_connector(cp__unlockConnectorRequest->connectorId);
 
 	syslog(LOG_INFO,
 		"UnlockConnector req:\n  chargeboxId %s\n  connectorId: %d\n  Returned status %s\n\n",
@@ -89,7 +89,20 @@ SOAP_FMAC5 int SOAP_FMAC6 __cp__Reset(struct soap *soap1,
 	struct cp__ResetRequest *cp__resetRequest,
 	struct cp__ResetResponse *cp__resetResponse)
 {
-	return SOAP_NO_METHOD;
+	switch(cp__resetRequest->type) {
+
+		case cp__ResetType__Hard:
+			cp__resetResponse->status = cp__ResetStatus__Accepted;
+			if (system("sleep 5 && reboot"))
+				syslog(LOG_ERR, "Unable to hard reboot");
+		break;
+
+		case cp__ResetType__Soft:
+			cp__resetResponse->status = cp__ResetStatus__Rejected;	//TODO
+		break;
+	}
+
+	return SOAP_OK;
 }
 
 SOAP_FMAC5 int SOAP_FMAC6 __cp__ChangeAvailability(struct soap *soap1,
