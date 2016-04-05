@@ -366,6 +366,7 @@ int display_set_msg_utf8(const char* buf)
 	if ( memcmp(disp_buf, outbuf, DISP_BUF_SIZE) ) {
 		memcpy(disp_buf, outbuf, DISP_BUF_SIZE);
 		//complete_buf(len-1);
+		data_changed++;
 	}
 
 	return 0;
