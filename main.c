@@ -412,6 +412,8 @@ static enum rccb_state_t perform_rccb_test(int init)
 			syslog(LOG_DEBUG, "rccb_wait_mcb3 => rccb_wait_up");
 		}
 
+		break;
+
 	case rccb_wait_up:
 
 		if (rccb_ok()) {
@@ -771,6 +773,23 @@ int main(int argc, char *argv[])
 			if (!rccb_ok()) {
 				display_set_msg_utf8("Срабатывание УЗО    Подождите");
 				leds_set_mode(LEDS_BLUE_BLINK);
+				break;
+			}
+
+			if (0 == gpio_read(PHASE3_PIN)) {
+				display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
+				leds_set_mode(LEDS_RED_BLINK);
+				cs_session_set_finish_idtag(current_sess_id, "phase3");
+				change_state(st_rfid_ok_after_charge);
+				break;
+			}
+
+			if (0 == gpio_read(PHASE1_PIN) &&
+				0 == gpio_read(PHASE1_PIN)) {
+				display_set_buf(oled_no_1phase, strlen(oled_no_1phase));
+				leds_set_mode(LEDS_RED_BLINK);
+				cs_session_set_finish_idtag(current_sess_id, "phase1");
+				change_state(st_rfid_ok_after_charge);
 				break;
 			}
 
