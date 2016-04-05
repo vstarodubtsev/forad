@@ -396,6 +396,7 @@ static enum rccb_state_t perform_rccb_test(int init)
 
 	if (init) {
 		timer = 0;
+		syslog(LOG_DEBUG, "init rccb_wait_mcb3");
 		rccb_state = rccb_wait_mcb3;
 	}
 
@@ -606,6 +607,8 @@ int main(int argc, char *argv[])
 			if (rccb_test_result == rccb_broken) {
 				leds_set_mode(LEDS_RED_BLINK);
 				display_set_msg_utf8("            Ошибка     УЗО 2");
+				sleep(10);
+				periods = 0; //check again
 
 			} else if (rccb_test_result == rccb_test_passed) {
 				change_state(st_selftest);
@@ -764,6 +767,12 @@ int main(int argc, char *argv[])
 		break;
 
 		case st_charge:
+
+			if (!rccb_ok()) {
+				display_set_msg_utf8("Срабатывание УЗО    Подождите");
+				leds_set_mode(LEDS_BLUE_BLINK);
+				break;
+			}
 
 			switch (j1772_get_state(NULL))
 			{
