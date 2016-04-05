@@ -33,6 +33,7 @@
 //states
 enum main_state_t {
 		st_hello = 0,
+		st_rccb_test,
 		st_selftest,
 		st_wait_rfid,
 		st_blocked,
@@ -81,6 +82,17 @@ enum error_codes_t {
 
 };
 
+enum rccb_state_t {
+	rccb_wait_mcb3 = 0,
+	rccb_wait_up,
+	rccb_wait_up_timeout,
+	rccb_force_down,
+	rccb_force_down_timeout,
+	rccb_wait_restart,
+	rccb_wait_restart_timeout,
+	rccb_broken,
+	rccb_test_passed
+};
 
 extern void on_rfid_card(unsigned int rfid_id);
 extern void on_auth_result(int is_valid, const char* rfid_id, int sess_id);

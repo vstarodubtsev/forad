@@ -43,6 +43,7 @@ const char * get_state_txt(enum main_state_t state)
 {
 	switch (state) {
 		case st_hello:                        return "st_hello";
+		case st_rccb_test:                    return "st_rccb_test";
 		case st_selftest:                     return "st_selftest";
 		case st_wait_rfid:                    return "st_wait_rfid";
 		case st_blocked:                      return "st_blocked";
@@ -372,8 +373,9 @@ enum error_codes_t perform_selftest(void)
 	}
 
 	if ( !rccb_ok() ) {
-		display_set_msg_utf8("             УЗО    отключено");
-		leds_set_mode(LEDS_OFF);
+		//display_set_msg_utf8("             УЗО    отключено");
+		display_set_msg_utf8("            Ошибка     УЗО 1");
+		leds_set_mode(LEDS_RED_BLINK);
 		return e_rccb_off;
 	}
 
@@ -384,6 +386,102 @@ enum error_codes_t perform_selftest(void)
 	}
 
 	return e_no_error;
+}
+
+
+static enum rccb_state_t perform_rccb_test(int init)
+{
+	static enum rccb_state_t rccb_state;
+	static int timer; //100ms periods
+
+	if (init) {
+		timer = 0;
+		rccb_state = rccb_wait_mcb3;
+	}
+
+	timer++;
+
+	switch (rccb_state)	{
+
+	case rccb_wait_mcb3:
+
+		if (gpio_read(PHASE3_PIN)) {
+			timer = 0;
+			rccb_state = rccb_wait_up;
+			syslog(LOG_DEBUG, "rccb_wait_mcb3 => rccb_wait_up");
+		}
+
+	case rccb_wait_up:
+
+		if (rccb_ok()) {
+			timer = 0;
+			rccb_state = rccb_force_down;
+			syslog(LOG_DEBUG, "rccb_wait_up => rccb_force_down");
+		} else if (timer > 300) {
+			timer = 0;
+			rccb_state = rccb_wait_up_timeout;
+			syslog(LOG_DEBUG, "rccb_wait_up => rccb_wait_up_timeout");
+		}
+
+		break;
+
+	case rccb_wait_up_timeout:
+
+		rccb_state = rccb_broken;
+		break;
+
+	case rccb_force_down:
+
+		gpio_write(RCCB_TEST, GPIO_HIGH);
+
+		if (!rccb_ok()) {
+			gpio_write(RCCB_TEST, GPIO_LOW);
+			timer = 0;
+			rccb_state = rccb_wait_restart;
+			syslog(LOG_DEBUG, "rccb_force_down => rccb_wait_restart");
+
+		} else if (timer > 10) {
+			timer = 0;
+			rccb_state = rccb_force_down_timeout;
+			syslog(LOG_DEBUG, "rccb_force_down => rccb_force_down_timeout");
+		}
+
+		break;
+
+	case rccb_force_down_timeout:
+
+		rccb_state = rccb_broken;
+		break;
+
+	case rccb_wait_restart:
+
+		if (rccb_ok()) {
+			timer = 0;
+			rccb_state = rccb_test_passed;
+			syslog(LOG_DEBUG, "rccb_wait_restart => rccb_test_passed");
+		} else if (timer > 300) {
+			timer = 0;
+			rccb_state = rccb_wait_restart_timeout;
+			syslog(LOG_DEBUG, "rccb_wait_restart => rccb_wait_restart_timeout");
+		}
+
+		break;
+
+	case rccb_wait_restart_timeout:
+
+		rccb_state = rccb_broken;
+		break;
+
+	case rccb_broken:
+
+		break;
+
+	case rccb_test_passed:
+
+		break;
+	}
+
+	return rccb_state;
 }
 
 
@@ -456,7 +554,7 @@ int main(int argc, char *argv[])
 
 	check_gpio_defaults ();
 
-	DPRINTF(LOG_INFO, "forad [%s] started", get_fw_version());
+	syslog(LOG_INFO, "forad [%s] started", get_fw_version());
 
 	if (j1772_thread_create())
 		return -1;
@@ -481,29 +579,44 @@ int main(int argc, char *argv[])
 	cs_enqueue_request(send_boot_notify_sh, NULL, 0, 0, 0);
 
 	state = st_hello;
+	periods = 0;
+
 	leds_set_mode(LEDS_GREEN_BLINK);
 	display_set_buf(oled_start, strlen(oled_start));
-
 
 	while(1) {
 		int changed = 0;
 		int watt_changed = 0;
 		enum error_codes_t selftest_result;
-		//int j1772_state = (int)j1772_get_state(&changed);
-		//unsigned long int watt = get_watt_counter(0, &watt_changed);
-
-		//if (changed || watt_changed)
-		//	syslog(LOG_INFO, "door %d: w=%lu, st%d changed%d %d\n", is_door_open(), watt, j1772_state, changed, watt_changed);
-
-		//syslog(LOG_INFO, "state %d", (int)state);
+		enum rccb_state_t rccb_test_result;
 
 		switch (state) {
 		case st_hello:
-			leds_set_mode(LEDS_GREEN_BLINK);
-			display_set_buf(oled_start, strlen(oled_start));
 
-			if (periods++ > 30) {
+			if (periods++ > 10) {
+				change_state(st_rccb_test);
+			}
+
+		break;
+
+		case st_rccb_test:
+
+			rccb_test_result = perform_rccb_test(periods++ == 0);
+
+			if (rccb_test_result == rccb_broken) {
+				leds_set_mode(LEDS_RED_BLINK);
+				display_set_msg_utf8("            Ошибка     УЗО 2");
+
+			} else if (rccb_test_result == rccb_test_passed) {
 				change_state(st_selftest);
+
+			} else if (rccb_test_result == rccb_wait_mcb3) {
+				leds_set_mode(LEDS_RED_BLINK);
+				display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
+
+			} else {
+				leds_set_mode(LEDS_GREEN_BLINK);
+				display_set_msg_utf8("Тест УЗО  Доступ    запрещен");
 			}
 
 		break;
@@ -511,7 +624,7 @@ int main(int argc, char *argv[])
 		case st_selftest:
 
 			selftest_result = perform_selftest();
-			if (e_no_error == perform_selftest()) {
+			if (e_no_error == selftest_result) {
 				change_state(st_wait_rfid);
 			}
 
