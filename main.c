@@ -10,6 +10,24 @@ static int rfid_id_for_new_session;
 static int is_registration_passed;
 static int is_blocked;
 
+static int test_rccb_on;
+
+/******************************************************/
+
+static inline int rccb_ok(void)
+{
+	if (!test_rccb_on)
+		return 1;
+
+	return gpio_read(RCCB_PIN);
+}
+
+void set_rccb_config(int val)
+{
+	test_rccb_on = val;
+	syslog(LOG_DEBUG, "Test RCCB %s\n", test_rccb_on ? "enabled" : "disabled");
+}
+
 int is_session_active(void)
 {
 	if (current_sess_id)
@@ -555,7 +573,7 @@ int main(int argc, char *argv[])
 
 	factory_init();
 
-	check_gpio_defaults ();
+	check_gpio_defaults();
 
 	syslog(LOG_INFO, "forad [%s] started", get_fw_version());
 
@@ -597,7 +615,7 @@ int main(int argc, char *argv[])
 		case st_hello:
 
 			if (periods++ > 10) {
-				change_state(st_rccb_test);
+				change_state( test_rccb_on ? st_rccb_test : st_selftest );
 			}
 
 		break;

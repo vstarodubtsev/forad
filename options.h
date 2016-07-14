@@ -17,6 +17,8 @@ enum foraconfigoptions {
 
 	OPT_CONNECTOR_IDS,     /* Comma separated connector idents */
 
+	OPT_RCCB_TEST,
+
 	OPT_MAX
 };
 

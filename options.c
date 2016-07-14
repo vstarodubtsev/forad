@@ -26,7 +26,9 @@ static const struct {
 	{ OPT_BOX_SERIAL,    "box_serial_number" },
 	{ OPT_METER_SERIAL,  "meter_serial_number" },
 
-	{ OPT_CONNECTOR_IDS, "connectors_ids" }
+	{ OPT_CONNECTOR_IDS, "connectors_ids" },
+
+	{ OPT_RCCB_TEST,     "test_rccb" }
 };
 
 const char *get_option_name(enum foraconfigoptions id)
@@ -137,6 +139,10 @@ int readoptionsfile(const char* fname)
 			else
 				syslog(LOG_ERR, "parsing error file %s line %d : %s=%s\n",
 				        fname, linenum, name, value);
+
+		} else if (id == OPT_RCCB_TEST) {
+			set_rccb_config( !strcmp(value, "yes") );
+
 		} else {
 			num_options++;
 			t = realloc(ary_options, num_options * sizeof(struct option));

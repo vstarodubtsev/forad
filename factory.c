@@ -74,7 +74,7 @@ const char *factory_get_server_url(void)
 	if (url)
 		return url;
 
-	return "http://109.94.177.60:8888";
+	return "http://85.249.119.180:8081";
 }
 
 

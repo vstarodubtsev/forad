@@ -156,11 +156,6 @@ inline void socket_unlock(void)
 	socket_motor_off();
 }
 
-inline int rccb_ok(void)
-{
-	return gpio_read(RCCB_PIN);
-}
-
 int check_gpio_defaults (void)
 {
 	gpio_write(PHASE3_SW, GPIO_LOW);
