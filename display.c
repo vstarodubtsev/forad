@@ -272,18 +272,14 @@ int print_time(void)
 
 void print_rfid_uid_s(const char* rfid_id, char* msgbuf)
 {
-	if (!rfid_id)
-		return;
-
 	unsigned int id;
 
-	if (!strcmp(rfid_id, "remote"))
-		print_rfid_uid(0xDDDDDDDD, msgbuf); //TODO message
-	else if ( sscanf(rfid_id, "%08x", &id) == 1 )
-		print_rfid_uid(id, msgbuf);
-	else
-		print_rfid_uid(0xEEEEEEEE, msgbuf);
+	if (!rfid_id)
+		id = 0xEEEEEEE1;
+	else if (sscanf(rfid_id, "%08x", &id) != 1 )
+		id = 0xEEEEEEE2;
 
+	print_rfid_uid(id, msgbuf);
 }
 
 
@@ -372,10 +368,11 @@ int display_set_msg_utf8(const char* buf)
 	return 0;
 }
 
-void print_watts(void)
+int print_watts(void)
 {
 	char* msgbuf = oled_watts_below10;
-	unsigned long int pulses =  get_watt_counter(0, NULL);
+	int changed = 0;
+	unsigned long int pulses =  get_watt_counter(0, &changed);
 
 	//for testing purpose
 	//pulses += 8544; //5.34
@@ -397,4 +394,6 @@ void print_watts(void)
 	}
 
 	display_set_buf(msgbuf, strlen(msgbuf));
+
+	return changed;
 }

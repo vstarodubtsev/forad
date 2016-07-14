@@ -280,7 +280,7 @@ enum cp__RemoteStartStopStatus on_remote_stop_transaction(int tid)
 			return ret;
 		}
 
-		cs_session_set_finish_idtag(current_sess_id, "remote");
+		cs_session_set_finish_idtag(current_sess_id, "remote_unlock");
 		change_state(st_rfid_ok_after_charge);
 
 		ret = cp__RemoteStartStopStatus__Accepted;
@@ -309,7 +309,7 @@ enum cp__UnlockStatus on_unlock_connector(int cid)
 			return ret;
 		}
 
-		cs_session_set_finish_idtag(current_sess_id, "remote");
+		cs_session_set_finish_idtag(current_sess_id, "remote_stop");
 
 		change_state(st_rfid_ok_after_charge);
 
@@ -656,7 +656,7 @@ int main(int argc, char *argv[])
 		break;
 
 		case st_wait_rfid:
-			leds_set_mode(LEDS_BLUE);
+			leds_set_mode(LEDS_GREEN);
 			print_time();
 
 			selftest_result = perform_selftest();
@@ -715,7 +715,7 @@ int main(int argc, char *argv[])
 		break;
 
 		case st_rfid_deny:
-			leds_set_mode(LEDS_RED_BLINK);
+			leds_set_mode(LEDS_GREEN_BLINK);
 			display_set_buf(oled_rfid_deny, strlen(oled_rfid_deny));
 
 			if (periods++ > 20) {
@@ -790,7 +790,7 @@ int main(int argc, char *argv[])
 
 			if (!rccb_ok()) {
 				display_set_msg_utf8("Срабатывание УЗО    Подождите");
-				leds_set_mode(LEDS_BLUE_BLINK);
+				leds_set_mode(LEDS_RED_BLINK);
 				break;
 			}
 
@@ -825,8 +825,15 @@ int main(int argc, char *argv[])
 			case j1772_st_D:	//Charge+vent
 				gpio_write(PHASE1_SW, GPIO_HIGH);
 				gpio_write(PHASE3_SW, GPIO_HIGH);
-				leds_set_mode(LEDS_BLUE_BLINK);
-				print_watts();
+
+				if (print_watts()) { //changed
+					periods = 0;
+					leds_set_mode(LEDS_BLUE);
+				} else if (periods++ > 600) { //1min
+					leds_set_mode(LEDS_BLUE_BLINK);
+				} else {
+					leds_set_mode(LEDS_BLUE);
+				}
 
 				//@ on_rfid_card
 			break;
@@ -872,7 +879,22 @@ int main(int argc, char *argv[])
 			leds_set_mode(LEDS_GREEN_BLINK);
 
 			if (current_session && current_session->fin_idtag) {
-				print_rfid_uid_s(current_session->fin_idtag, oled_rfid_ok_id);
+
+				if (!strcmp(current_session->fin_idtag, "remote_unlock"))
+					display_set_msg_utf8("Удаленная  разблокир.");
+
+				else if (!strcmp(current_session->fin_idtag, "remote_stop"))
+					display_set_msg_utf8("Удаленная  остановка");
+
+				else if (!strcmp(current_session->fin_idtag, "phase3"))
+					display_set_msg_utf8("Сбой      автомат   3 фазы");
+
+				else if (!strcmp(current_session->fin_idtag, "phase1"))
+					display_set_msg_utf8("Сбой      автомат   1 фаза");
+
+				else
+					print_rfid_uid_s(current_session->fin_idtag, oled_rfid_ok_id);
+
 			} else {
 				syslog(LOG_ERR, "st_stop_session: fin_idtag not set");
 				print_rfid_uid(0xFFFFFFFF, oled_rfid_ok_id);
