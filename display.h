@@ -1,6 +1,8 @@
 #ifndef DISPLAY_H_
 #define DISPLAY_H_
 
+#include "rfid.h"
+
 #define BLANK_SYMBOL   0x3E
 #define DISP_BUF_SIZE  40
 
@@ -36,7 +38,7 @@ extern int   display_thread_stop(void);
 extern void* display_put_thread(void *arg);
 
 extern int print_time(void);
-extern void print_rfid_uid(unsigned int rfid_id, char* msgbuf);
+extern void print_rfid_uid(rfid_card_t rfid_id, char* msgbuf);
 extern void print_rfid_uid_s(const char* rfid_id, char* msgbuf);
 extern int print_watts(void);
 

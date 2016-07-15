@@ -5,7 +5,7 @@ static int periods;
 
 static int current_sess_id;
 static struct cs_session* current_session;
-static int rfid_id_for_new_session;
+static rfid_card_t rfid_id_for_new_session;
 
 static int is_registration_passed;
 static int is_blocked;
@@ -57,6 +57,7 @@ static void start_daemon(void)
 	}
 }
 
+
 const char * get_state_txt(enum main_state_t state)
 {
 	switch (state) {
@@ -93,10 +94,11 @@ inline void change_state(enum main_state_t new_state)
 }
 
 
-void on_rfid_card(unsigned int rfid_id)
+void on_rfid_card(rfid_card_t rfid_id)
 {
 	char id[ID_SIZE];
-	snprintf(id, ID_SIZE, "%08x", rfid_id);
+
+	rfid_id_to_str(rfid_id, id, ID_SIZE);
 
 	//syslog(LOG_INFO, "rfid_card 0x%08x", rfid_id);
 	if ( state == st_wait_rfid ) {
@@ -140,7 +142,7 @@ void on_rfid_card(unsigned int rfid_id)
 			change_state(st_rfid_ok_after_charge);
 
 		} else if (0 == check_tag(id)) {
-			syslog(LOG_INFO, "rfid_card accepted 0x%08x sess %d", rfid_id, current_sess_id);
+			syslog(LOG_INFO, "rfid_card accepted 0x%0llx sess %d", rfid_id, current_sess_id);
 			cs_session_set_finish_idtag(current_sess_id, id);
 			change_state(st_rfid_ok_after_charge);
 
@@ -238,9 +240,9 @@ enum cp__RemoteStartStopStatus on_remote_start_transaction(int connectorId, cons
 			return ret;
 		}
 
-		int id;
+		rfid_card_t id = str_to_rfid_id(rfid_id);
 
-		if ( sscanf(rfid_id, "%08x", &id) != 1 ) {
+		if (!id) {
 			syslog(LOG_ERR, "%s wrong rfid id %s", __func__, rfid_id);
 			return ret;
 		}
@@ -697,7 +699,8 @@ int main(int argc, char *argv[])
 			if (periods++ > 20) {
 
 				char id[ID_SIZE];
-				snprintf(id, ID_SIZE, "%08x", rfid_id_for_new_session);
+
+				rfid_id_to_str(rfid_id_for_new_session, id, ID_SIZE);
 
 				rfid_id_for_new_session = 0;
 

@@ -72,13 +72,39 @@ const unsigned char turn_off_led[]      ={0xBA,0x03,0x40,0x00,0x00};
 
 #define RFID_RX_BUFF_SIZE    60
 #define RFID_POLL_DELAY_MS	 2000
-#define RFID_WAIT_DELAY_US	 500000
+#define RFID_WAIT_DELAY_US	 250000
 
 static unsigned char rfid_rx_buf[RFID_RX_BUFF_SIZE];
 static pthread_t rfid_thread;
 static int card_present;
-static unsigned int latest_rfid_id;
+static rfid_card_t latest_rfid_id;
 static enum error_codes_t link_state = e_rfid_no_responce;
+
+
+int  rfid_id_to_str(rfid_card_t rfid_id, char* buf, int size)
+{
+	if (rfid_id > 0xFFFFFFFF)
+		return snprintf(buf, size, "%014llx", (unsigned long long)rfid_id);
+	else
+		return snprintf(buf, size, "%08x", (unsigned int)rfid_id);
+}
+
+rfid_card_t str_to_rfid_id(const char* buf)
+{
+	rfid_card_t ret;
+
+	if (!buf)
+		return 0;
+
+	if ( sscanf(buf, "%014llx", &ret) == 1 )
+		return ret;
+
+	if ( sscanf(buf, "%08llx", &ret) != 1 )
+		return ret;
+
+	//syslog(LOG_ERR, "%s wrong rfid id %s", __func__, buf);
+	return 0;
+}
 
 int package_hexdump(const char * packet, int size)
 {
@@ -105,8 +131,6 @@ int package_hexdump(const char * packet, int size)
 
 	return 0;
 }
-
-
 
 static unsigned char calculate_checksum(const unsigned char* checksum, int len)
 {
@@ -147,21 +171,43 @@ static int parce_select_card_responce (void)
 	} else if (status == SL025_ST_SUCCEED) {
 		unsigned char card_type = rfid_rx_buf[len];
 
-		if ( card_type != MIRAFE_1K_4U &&
-		     card_type != MIRAFE_4K_4U )
+		if ( len == 8 &&
+		    (card_type == MIRAFE_1K_4U ||
+		     card_type == MIRAFE_4K_4U) )
 		{
-			//on_rfid_card(-1); //handle bad card
+			card_present = 1;
+
+			latest_rfid_id  = rfid_rx_buf[4] << 24;
+			latest_rfid_id |= rfid_rx_buf[5] << 16;
+			latest_rfid_id |= rfid_rx_buf[6] << 8;
+			latest_rfid_id |= rfid_rx_buf[7];
+
+			on_rfid_card(latest_rfid_id);
+
+		} else if ( len == 11 &&
+		           (card_type == MIRAFE_1K_7U ||
+		            card_type == MIRAFE_UL_7U ||
+		            card_type == MIRAFE_UL_7U ||
+		            card_type == MIRAFE_4K_7U ||
+		            card_type == MIRAFE_DF_7U) )
+		{
+			card_present = 2;
+
+			latest_rfid_id  = (rfid_card_t)(rfid_rx_buf[4]) << 48;
+			latest_rfid_id |= (rfid_card_t)(rfid_rx_buf[5]) << 40;
+			latest_rfid_id |= (rfid_card_t)(rfid_rx_buf[6]) << 32;
+			latest_rfid_id |= (rfid_card_t)(rfid_rx_buf[7]) << 24;
+			latest_rfid_id |= (rfid_card_t)(rfid_rx_buf[8]) << 16;
+			latest_rfid_id |= (rfid_card_t)(rfid_rx_buf[9]) << 8;
+			latest_rfid_id |= (rfid_card_t)(rfid_rx_buf[10]);
+
+			on_rfid_card(latest_rfid_id);
+
+		} else {
+			//on_rfid_card(0); //handle bad card
 			syslog(LOG_ERR, "unsupported card type 0x%02x", card_type);
 			return -1;
 		}
-
-		card_present = 1;
-		latest_rfid_id  = rfid_rx_buf[4] << 24;
-		latest_rfid_id |= rfid_rx_buf[5] << 16;
-		latest_rfid_id |= rfid_rx_buf[6] << 8;
-		latest_rfid_id |= rfid_rx_buf[7];
-
-		on_rfid_card(latest_rfid_id);
 
 	} else {
 		syslog(LOG_ERR, "unexpected status 0x%02x", status);
@@ -182,7 +228,7 @@ enum error_codes_t get_rfid_error(void)
 	return e_no_error;
 }
 
-unsigned int get_latest_rfid(void)
+rfid_card_t get_latest_rfid(void)
 {
 	return latest_rfid_id;
 }

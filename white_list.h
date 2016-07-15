@@ -3,7 +3,7 @@
 
 #include "soapH.h"
 
-#define ID_SIZE 9
+#define ID_SIZE 15
 
 struct list_item {
 	char id[ID_SIZE];
