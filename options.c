@@ -29,7 +29,8 @@ static const struct {
 	{ OPT_CONNECTOR_IDS, "connectors_ids" },
 
 	{ OPT_RCCB_TEST,     "test_rccb" },
-	{ OPT_RFID,          "known_rfid" }
+	{ OPT_RFID,          "known_rfid" },
+	{ OPT_AUTONOMOUS,    "autonomous" }
 };
 
 const char *get_option_name(enum foraconfigoptions id)
@@ -143,6 +144,9 @@ int readoptionsfile(const char* fname)
 
 		} else if (id == OPT_RCCB_TEST) {
 			set_rccb_config( !strcmp(value, "yes") );
+
+		} else if (id == OPT_AUTONOMOUS) {
+			set_automomous( !strcmp(value, "yes") );
 
 		} else if (id == OPT_RFID) {
 

@@ -11,6 +11,7 @@ static int is_registration_passed;
 static int is_blocked;
 
 static int test_rccb_on;
+static int automomous;
 
 /******************************************************/
 
@@ -25,7 +26,18 @@ static inline int rccb_ok(void)
 void set_rccb_config(int val)
 {
 	test_rccb_on = val;
-	syslog(LOG_DEBUG, "Test RCCB %s\n", test_rccb_on ? "enabled" : "disabled");
+	syslog(LOG_INFO, "Test RCCB %s", test_rccb_on ? "enabled" : "disabled");
+}
+
+void set_automomous(int val)
+{
+	automomous = val;
+	syslog(LOG_INFO, "Autonomous mode %s", automomous ? "enabled" : "disabled");
+}
+
+static inline int is_automomous(void)
+{
+	return automomous;
 }
 
 int is_session_active(void)

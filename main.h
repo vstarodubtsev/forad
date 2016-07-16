@@ -106,5 +106,5 @@ extern enum cp__UnlockStatus on_unlock_connector(int cid);
 extern int is_session_active(void);
 
 extern void set_rccb_config(int val);
-
+extern void set_automomous(int val);
 #endif //MAIN_H_
