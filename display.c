@@ -270,17 +270,17 @@ int print_time(void)
 	return 0;
 }
 
-void print_rfid_uid_s(const char* rfid_id, char* msgbuf)
+void print_rfid_uid_s(const char* rfid_id)
 {
 	rfid_card_t id = str_to_rfid_id(rfid_id);
 
 	if (!id)
 		id = 0xEEEEEEE1;
 
-	print_rfid_uid(id, msgbuf);
+	print_rfid_uid(id);
 }
 
-void print_rfid_uid(rfid_card_t rfid_id, char* msgbuf)
+void print_rfid_uid(rfid_card_t rfid_id)
 {
 	int i;
 	for (i = 0; i < 8; i++) {
@@ -291,10 +291,10 @@ void print_rfid_uid(rfid_card_t rfid_id, char* msgbuf)
 		else
 			symbol = symbol + 0x26;
 
-		msgbuf[(7-i)+31] = symbol;
+		oled_rfid_ok_id[(7-i)+31] = symbol;
 	}
 
-	display_set_buf(msgbuf, strlen(msgbuf));
+	display_set_buf(oled_rfid_ok_id, strlen(oled_rfid_ok_id));
 }
 
 /**

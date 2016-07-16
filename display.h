@@ -38,8 +38,8 @@ extern int   display_thread_stop(void);
 extern void* display_put_thread(void *arg);
 
 extern int print_time(void);
-extern void print_rfid_uid(rfid_card_t rfid_id, char* msgbuf);
-extern void print_rfid_uid_s(const char* rfid_id, char* msgbuf);
+extern void print_rfid_uid(rfid_card_t rfid_id);
+extern void print_rfid_uid_s(const char* rfid_id);
 extern int print_watts(void);
 
 

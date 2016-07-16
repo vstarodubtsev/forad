@@ -689,7 +689,7 @@ int main(int argc, char *argv[])
 			if (!rfid_id_for_new_session)
 				syslog(LOG_ERR, "not empty id for new session");
 
-			print_rfid_uid(rfid_id_for_new_session, oled_rfid_ok_id);
+			print_rfid_uid(rfid_id_for_new_session);
 
 			if (periods++ > 20) {
 
@@ -796,8 +796,6 @@ int main(int argc, char *argv[])
 			if (0 == gpio_read(PHASE3_PIN)) {
 				display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
 				leds_set_mode(LEDS_RED_BLINK);
-				cs_session_set_finish_idtag(current_sess_id, "phase3");
-				change_state(st_rfid_ok_after_charge);
 				break;
 			}
 
@@ -805,8 +803,6 @@ int main(int argc, char *argv[])
 				0 == gpio_read(PHASE1_PIN)) {
 				display_set_buf(oled_no_1phase, strlen(oled_no_1phase));
 				leds_set_mode(LEDS_RED_BLINK);
-				cs_session_set_finish_idtag(current_sess_id, "phase1");
-				change_state(st_rfid_ok_after_charge);
 				break;
 			}
 
@@ -868,7 +864,9 @@ int main(int argc, char *argv[])
 			case j1772_st_F:	//Unk.Error
 				gpio_write(PHASE3_SW, GPIO_LOW);
 				gpio_write(PHASE1_SW, GPIO_LOW);
-				change_state(st_wait_door_close_after_charge); //TODO error condition
+				leds_set_mode(LEDS_RED_BLINK);
+				display_set_buf(oled_error_j1772, strlen(oled_error_j1772));
+				//change_state(...); //TODO error condition
 			break;
 
 			}
@@ -901,18 +899,12 @@ int main(int argc, char *argv[])
 				else if (!strcmp(current_session->fin_idtag, "remote_stop"))
 					display_set_msg_utf8("Удаленная  остановка");
 
-				else if (!strcmp(current_session->fin_idtag, "phase3"))
-					display_set_msg_utf8("Сбой      автомат   3 фазы");
-
-				else if (!strcmp(current_session->fin_idtag, "phase1"))
-					display_set_msg_utf8("Сбой      автомат   1 фаза");
-
 				else
-					print_rfid_uid_s(current_session->fin_idtag, oled_rfid_ok_id);
+					print_rfid_uid_s(current_session->fin_idtag);
 
 			} else {
 				syslog(LOG_ERR, "st_stop_session: fin_idtag not set");
-				print_rfid_uid(0xFFFFFFFF, oled_rfid_ok_id);
+				print_rfid_uid(0xFFFFFFFF);
 			}
 
 			if (periods++ > 20) {
@@ -1014,8 +1006,8 @@ int main(int argc, char *argv[])
 			case j1772_st_E:	//Error
 			case j1772_st_F:	//Unk.Error
 				//TODO error handling
-				socket_lock();
-				change_state(st_charge_finish);
+				socket_unlock();
+				change_state(st_wait_door_open_after_charge);
 			break;
 
 			}
