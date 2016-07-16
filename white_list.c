@@ -221,8 +221,10 @@ void wl_loadf(const char* filename)
 	time_t valid;
 	int ret;
 
-	while(fscanf(fd, "%8s = %ld\n", id, &valid) == 2) {
-		wl_add_item(id, valid);
+	while(fscanf(fd, "%8s = %ld\n", id, &valid) == 2 ||
+	      fscanf(fd, "%14s = %ld\n", id, &valid) == 2) {
+		if (str_to_rfid_id(id))
+			wl_add_item(id, valid);
 	}
 
 	fclose(fd);
@@ -235,8 +237,12 @@ int check_tag(const char* id)
 	if (!tag)
 		return -1; //not found
 
-	if (tag->valid > time(NULL)) {
+	if (tag->valid == VALID_INFINITY) {
 		return 0;
+
+	} else if (tag->valid > time(NULL)) {
+		return 0;
+
 	} else {
 		wl_del_item(tag);
 		return -2; //expired
@@ -248,11 +254,11 @@ int update_white_list(const char *idtag, enum cs__AuthorizationStatus status, ti
 {
 	int is_valid = 0;
 
-	time_t expiry = expiryDate? *expiryDate: 0;  //should it be infinity?
+	time_t expiry = expiryDate? *expiryDate: VALID_INFINITY;
 
 	if ((status == cs__AuthorizationStatus__Accepted ||
 		 status == cs__AuthorizationStatus__ConcurrentTx) &&
-		 expiry > time(NULL))
+		 ((expiry > time(NULL)) || (expiry == VALID_INFINITY)))
 	{
 		is_valid = 1;
 		wl_add_item(idtag, expiry);

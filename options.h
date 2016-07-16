@@ -17,7 +17,8 @@ enum foraconfigoptions {
 
 	OPT_CONNECTOR_IDS,     /* Comma separated connector idents */
 
-	OPT_RCCB_TEST,
+	OPT_RCCB_TEST,         /* Enable testing routine for automatic RCCB*/
+	OPT_RFID,
 
 	OPT_MAX
 };

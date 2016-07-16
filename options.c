@@ -28,7 +28,8 @@ static const struct {
 
 	{ OPT_CONNECTOR_IDS, "connectors_ids" },
 
-	{ OPT_RCCB_TEST,     "test_rccb" }
+	{ OPT_RCCB_TEST,     "test_rccb" },
+	{ OPT_RFID,          "known_rfid" }
 };
 
 const char *get_option_name(enum foraconfigoptions id)
@@ -137,11 +138,22 @@ int readoptionsfile(const char* fname)
 			if (strcmp(name, "include") == 0)
 				readoptionsfile(value);
 			else
-				syslog(LOG_ERR, "parsing error file %s line %d : %s=%s\n",
+				syslog(LOG_ERR, "parsing error file %s line %d : %s=%s",
 				        fname, linenum, name, value);
 
 		} else if (id == OPT_RCCB_TEST) {
 			set_rccb_config( !strcmp(value, "yes") );
+
+		} else if (id == OPT_RFID) {
+
+			if (str_to_rfid_id(value) &&
+				wl_add_item(value, VALID_INFINITY))
+			{
+				syslog(LOG_INFO, "added static rfid [%s]", value);
+			} else {
+				syslog(LOG_ERR, "rfid parsing error file %s line %d : %s=%s",
+				        fname, linenum, name, value);
+			}
 
 		} else {
 			num_options++;

@@ -4,6 +4,7 @@
 #include "soapH.h"
 
 #define ID_SIZE 15
+#define VALID_INFINITY	0
 
 struct list_item {
 	char id[ID_SIZE];

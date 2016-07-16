@@ -564,6 +564,8 @@ int main(int argc, char *argv[])
 	log_init(1);
 	set_timezone();
 
+	wl_init();
+
 	readoptionsfile(CONF_FILE);
 
 	start_daemon();
@@ -591,8 +593,6 @@ int main(int argc, char *argv[])
 
 	if (cp_server_thread_create())
 		return -1;
-
-	wl_init();
 
 	cs_enqueue_request(send_boot_notify_sh, NULL, 0, 0, 0);
 
