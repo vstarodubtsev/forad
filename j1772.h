@@ -33,6 +33,7 @@ extern void* j1772_poll_thread(void *arg);
 
 #define PULSES_PER_KWH    1600
 #define PULSES_PER_10WH   16
+extern void reset_watt_counter(void);
 extern unsigned long int get_watt_counter(unsigned long int offset, int* changed);
 extern int get_wh(void);
 

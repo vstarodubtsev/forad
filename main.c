@@ -785,6 +785,7 @@ int main(int argc, char *argv[])
 
 				socket_lock();
 				change_state(st_charge);
+				reset_watt_counter();
 			}
 
 		break;
@@ -824,9 +825,24 @@ int main(int argc, char *argv[])
 			break;
 
 			case j1772_st_A:	//not connected, non j1772 vehicle
+				gpio_write(PHASE1_SW, GPIO_HIGH);
+				gpio_write(PHASE3_SW, GPIO_LOW);
+
+				if (print_watts()) { //changed
+					periods = 0;
+					leds_set_mode(LEDS_BLUE);
+				} else if (periods++ > 600) { //1min
+					leds_set_mode(LEDS_BLUE_BLINK);
+				} else {
+					leds_set_mode(LEDS_BLUE);
+				}
+
+				//@ on_rfid_card
+			break;
+
 			case j1772_st_C:	//Charge
 			case j1772_st_D:	//Charge+vent
-				gpio_write(PHASE1_SW, GPIO_HIGH);
+				gpio_write(PHASE1_SW, GPIO_LOW);
 				gpio_write(PHASE3_SW, GPIO_HIGH);
 
 				if (print_watts()) { //changed
@@ -843,11 +859,12 @@ int main(int argc, char *argv[])
 
 			case j1772_st_B:	//Ready
 				//charge finished
-				gpio_write(PHASE3_SW, GPIO_LOW);
 				gpio_write(PHASE1_SW, GPIO_LOW);
+				gpio_write(PHASE3_SW, GPIO_LOW);
 
 				leds_set_mode(LEDS_GREEN);
-				display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
+				print_watts();
+				//display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
 
 				//@ on_rfid_card
 			break;

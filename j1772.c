@@ -61,6 +61,11 @@ enum error_codes_t j1772_get_error(void)
 	return e_unknown;
 }
 
+void reset_watt_counter(void)
+{
+	last_captured = 0;
+}
+
 unsigned long int get_watt_counter(unsigned long int offset, int* changed)
 {
 	if (changed)
