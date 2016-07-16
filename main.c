@@ -108,15 +108,15 @@ void on_rfid_card(rfid_card_t rfid_id)
 			return;
 		}
 
-		rfid_id_for_new_session = rfid_id;
-
 		//check_card
 		if (0 == check_tag(id)) {
 			syslog(LOG_INFO, "rfid_card accepted by wl 0x%s", id);
+			rfid_id_for_new_session = rfid_id;
 			change_state(st_rfid_ok);
 
 		} else {
 			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
+			rfid_id_for_new_session = rfid_id; //TODO move it to on_auth_result
 			cs_enqueue_request(send_authorize_sh, id, 0, 0, 0);
 			change_state(st_auth_sending);
 
@@ -138,11 +138,6 @@ void on_rfid_card(rfid_card_t rfid_id)
 
 		} else if (!strcmp(id, idtag)) {
 			syslog(LOG_INFO, "The same tags %s", idtag);
-			cs_session_set_finish_idtag(current_sess_id, id);
-			change_state(st_rfid_ok_after_charge);
-
-		} else if (0 == check_tag(id)) {
-			syslog(LOG_INFO, "rfid_card accepted 0x%0llx sess %d", rfid_id, current_sess_id);
 			cs_session_set_finish_idtag(current_sess_id, id);
 			change_state(st_rfid_ok_after_charge);
 
