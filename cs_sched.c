@@ -152,6 +152,9 @@ static void * cs_thread_handler(void *arg)
 
 int cs_enqueue_request(int (*method)(const char *s1, int  p1, int  p2, int p3), const char *str1, int param1, int param2, int param3)
 {
+	if (is_automomous())
+		return 0;
+
 	struct cs_list_item *current = (struct cs_list_item* ) malloc( sizeof( struct cs_list_item ) );
 	if ( current == NULL ) {
 		syslog(LOG_ERR, "cs add: unable to malloc\n");

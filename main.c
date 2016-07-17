@@ -35,7 +35,7 @@ void set_automomous(int val)
 	syslog(LOG_INFO, "Autonomous mode %s", automomous ? "enabled" : "disabled");
 }
 
-static inline int is_automomous(void)
+int is_automomous(void)
 {
 	return automomous;
 }
@@ -126,7 +126,7 @@ void on_rfid_card(rfid_card_t rfid_id)
 			rfid_id_for_new_session = rfid_id;
 			change_state(st_rfid_ok);
 
-		} else {
+		} else if (!is_automomous()) {
 			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
 			rfid_id_for_new_session = rfid_id; //TODO move it to on_auth_result
 			cs_enqueue_request(send_authorize_sh, id, 0, 0, 0);
@@ -153,7 +153,7 @@ void on_rfid_card(rfid_card_t rfid_id)
 			cs_session_set_finish_idtag(current_sess_id, id);
 			change_state(st_rfid_ok_after_charge);
 
-		} else {
+		} else if (!is_automomous()) {
 			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
 			cs_enqueue_request(send_authorize_sh, id, current_sess_id, 0, 0);
 			change_state(st_auth_sending_after_charge);
@@ -406,7 +406,7 @@ enum error_codes_t perform_selftest(void)
 		return e_rccb_off;
 	}
 
-	if (!is_registration_passed) {
+	if (!is_registration_passed && !is_automomous()) {
 		display_set_buf(oled_no_resp, strlen(oled_no_resp));
 		leds_set_mode(LEDS_RED_BLINK);
 		return e_unregisted;
