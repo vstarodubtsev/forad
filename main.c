@@ -1,5 +1,8 @@
 #include "main.h"
 
+#define MAIN_LOOP_PERIOD_US	100000
+#define MAIN_LOOP_PERIOD_MS	100
+
 static enum main_state_t state;
 static int periods;
 
@@ -13,7 +16,44 @@ static int is_blocked;
 static int test_rccb_on;
 static int automomous;
 
+static int actuator_on_ms = 200;
+
 /******************************************************/
+
+/*
+ * 100ms periods
+ */
+static int get_actuator_periods(void)
+{
+	int ret = actuator_on_ms/MAIN_LOOP_PERIOD_MS;
+
+	if (ret < 1)
+		return 1;
+
+	if (ret > 25)
+		return 25;
+
+	return ret;
+}
+
+int set_actuator_periods(const char* time_ms)
+{
+	if (time_ms) {
+		int tm = strtol(time_ms, NULL, 10);
+
+		if (tm >= MAIN_LOOP_PERIOD_MS && tm <= 2500) {
+
+			actuator_on_ms = tm;
+			syslog(LOG_INFO, "actuator_on_time_ms set %d", actuator_on_ms);
+
+			return 0;
+		}
+	}
+
+	actuator_on_ms = 200;
+
+	return -1;
+}
 
 static inline int rccb_ok(void)
 {
@@ -765,7 +805,7 @@ int main(int argc, char *argv[])
 
 			periods++;
 
-			if (periods < 3) {
+			if (periods <= get_actuator_periods()) {
 				gpio_write(DOOR_MOTOR, GPIO_HIGH);
 
 			} else if (periods < 50) {
@@ -970,7 +1010,7 @@ int main(int argc, char *argv[])
 
 			periods++;
 
-			if (periods < 3) {
+			if (periods <= get_actuator_periods()) {
 
 				gpio_write(DOOR_MOTOR, GPIO_HIGH);
 
@@ -1038,7 +1078,7 @@ int main(int argc, char *argv[])
 
 		}
 
-		usleep(100000);//100ms
+		usleep(MAIN_LOOP_PERIOD_US);
 	}
 
 

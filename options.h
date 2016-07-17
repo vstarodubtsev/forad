@@ -20,6 +20,7 @@ enum foraconfigoptions {
 	OPT_RCCB_TEST,         /* Enable testing routine for automatic RCCB */
 	OPT_RFID,              /* Add static rfid */
 	OPT_AUTONOMOUS,        /* Disable OCPP activity */
+	OPT_DOOR_ACTUATOR,     /* Door actuator on time in ms */
 
 	OPT_MAX
 };

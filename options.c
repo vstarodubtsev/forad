@@ -30,7 +30,8 @@ static const struct {
 
 	{ OPT_RCCB_TEST,     "test_rccb" },
 	{ OPT_RFID,          "known_rfid" },
-	{ OPT_AUTONOMOUS,    "autonomous" }
+	{ OPT_AUTONOMOUS,    "autonomous" },
+	{ OPT_DOOR_ACTUATOR, "actuator_on_time_ms" }
 };
 
 const char *get_option_name(enum foraconfigoptions id)
@@ -158,6 +159,12 @@ int readoptionsfile(const char* fname)
 				syslog(LOG_ERR, "rfid parsing error file %s line %d : %s=%s",
 				        fname, linenum, name, value);
 			}
+
+		} else if (id == OPT_DOOR_ACTUATOR) {
+
+			if (set_actuator_periods(value))
+				syslog(LOG_ERR, "act parsing error file %s line %d : %s=%s",
+				        fname, linenum, name, value);
 
 		} else {
 			num_options++;

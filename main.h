@@ -110,4 +110,6 @@ extern void set_rccb_config(int val);
 extern void set_automomous(int val);
 extern int is_automomous(void);
 
+extern int set_actuator_periods(const char* time_ms);
+
 #endif //MAIN_H_
