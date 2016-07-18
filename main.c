@@ -172,6 +172,9 @@ void on_rfid_card(rfid_card_t rfid_id)
 			cs_enqueue_request(send_authorize_sh, id, 0, 0, 0);
 			change_state(st_auth_sending);
 
+		} else {
+			syslog(LOG_INFO, "rfid_card deny 0x%s", id);
+			change_state(st_rfid_deny);
 		}
 	}
 
@@ -188,7 +191,7 @@ void on_rfid_card(rfid_card_t rfid_id)
 			syslog(LOG_ERR, "No started idtag for session %d", current_sess_id);
 			return;
 
-		} else if (!strcmp(id, idtag)) {
+		} else if (!strcasecmp(id, idtag)) {
 			syslog(LOG_INFO, "The same tags %s", idtag);
 			cs_session_set_finish_idtag(current_sess_id, id);
 			change_state(st_rfid_ok_after_charge);
@@ -197,6 +200,10 @@ void on_rfid_card(rfid_card_t rfid_id)
 			syslog(LOG_INFO, "rfid_card req auth 0x%s", id);
 			cs_enqueue_request(send_authorize_sh, id, current_sess_id, 0, 0);
 			change_state(st_auth_sending_after_charge);
+
+		} else {
+			syslog(LOG_INFO, "rfid_card deny2 0x%s", id);
+			change_state(st_rfid_deny_after_charge);
 		}
 
 	}
@@ -235,7 +242,13 @@ void on_auth_result(int is_valid, const char* rfid_id, int sess_id)
 			return;
 		}
 
+		if (sess_id != current_sess_id) {
+			syslog(LOG_ERR, "session id mismatch %d %d", sess_id, current_sess_id);
+			//return; //TODO check it and make strict
+		}
+
 		if (is_valid) {
+			cs_session_set_finish_idtag(sess_id, rfid_id);
 			change_state(st_rfid_ok_after_charge);
 		} else {
 			change_state(st_rfid_deny_after_charge);

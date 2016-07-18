@@ -84,9 +84,9 @@ static enum error_codes_t link_state = e_rfid_no_responce;
 int  rfid_id_to_str(rfid_card_t rfid_id, char* buf, int size)
 {
 	if (rfid_id > 0xFFFFFFFF)
-		return snprintf(buf, size, "%014llx", (unsigned long long)rfid_id);
+		return snprintf(buf, size, "%014llX", (unsigned long long)rfid_id);
 	else
-		return snprintf(buf, size, "%08x", (unsigned int)rfid_id);
+		return snprintf(buf, size, "%08X", (unsigned int)rfid_id);
 }
 
 rfid_card_t str_to_rfid_id(const char* buf)
@@ -96,13 +96,19 @@ rfid_card_t str_to_rfid_id(const char* buf)
 	if (!buf)
 		return 0;
 
+	if ( sscanf(buf, "%014llX", &ret) == 1 )
+		return ret;
+
+	if ( sscanf(buf, "%08llX", &ret) == 1 )
+		return ret;
+
 	if ( sscanf(buf, "%014llx", &ret) == 1 )
 		return ret;
 
-	if ( sscanf(buf, "%08llx", &ret) != 1 )
+	if ( sscanf(buf, "%08llx", &ret) == 1 )
 		return ret;
 
-	//syslog(LOG_ERR, "%s wrong rfid id %s", __func__, buf);
+	syslog(LOG_ERR, "%s wrong rfid id %s", __func__, buf);
 	return 0;
 }
 
@@ -173,23 +179,24 @@ static int parce_select_card_responce (void)
 
 		if ( len == 8 &&
 		    (card_type == MIRAFE_1K_4U ||
-		     card_type == MIRAFE_4K_4U) )
+		     card_type == MIRAFE_4K_4U ||
+		     card_type == MIRAFE_OTHER) )
 		{
 			card_present = 1;
 
-			latest_rfid_id  = rfid_rx_buf[4] << 24;
-			latest_rfid_id |= rfid_rx_buf[5] << 16;
-			latest_rfid_id |= rfid_rx_buf[6] << 8;
-			latest_rfid_id |= rfid_rx_buf[7];
+			latest_rfid_id  = (rfid_card_t)rfid_rx_buf[4] << 24;
+			latest_rfid_id |= (rfid_card_t)rfid_rx_buf[5] << 16;
+			latest_rfid_id |= (rfid_card_t)rfid_rx_buf[6] << 8;
+			latest_rfid_id |= (rfid_card_t)rfid_rx_buf[7];
 
 			on_rfid_card(latest_rfid_id);
 
 		} else if ( len == 11 &&
 		           (card_type == MIRAFE_1K_7U ||
 		            card_type == MIRAFE_UL_7U ||
-		            card_type == MIRAFE_UL_7U ||
 		            card_type == MIRAFE_4K_7U ||
-		            card_type == MIRAFE_DF_7U) )
+		            card_type == MIRAFE_DF_7U ||
+		            card_type == MIRAFE_OTHER) )
 		{
 			card_present = 2;
 

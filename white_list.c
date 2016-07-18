@@ -127,7 +127,7 @@ struct list_item * wl_find_item(const char* id)
 {
 	struct list_item* current = wlist->first;
 	while( current != NULL ) {
-		if ( !strcmp(current->id, id) )
+		if ( !strcasecmp(current->id, id) )
 			return current;
 		current = current->next;
 	}
