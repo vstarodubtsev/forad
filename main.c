@@ -845,7 +845,6 @@ int main(int argc, char *argv[])
 
 				socket_lock();
 				change_state(st_charge);
-				reset_watt_counter();
 			}
 
 		break;
@@ -855,12 +854,14 @@ int main(int argc, char *argv[])
 			if (!rccb_ok()) {
 				display_set_msg_utf8("Срабатывание УЗО    Подождите");
 				leds_set_mode(LEDS_RED_BLINK);
+				periods = 0;
 				break;
 			}
 
 			if (0 == gpio_read(PHASE3_PIN)) {
 				display_set_buf(oled_no_3phase, strlen(oled_no_3phase));
 				leds_set_mode(LEDS_RED_BLINK);
+				periods = 0;
 				break;
 			}
 
@@ -868,6 +869,14 @@ int main(int argc, char *argv[])
 				0 == gpio_read(PHASE1_PIN)) {
 				display_set_buf(oled_no_1phase, strlen(oled_no_1phase));
 				leds_set_mode(LEDS_RED_BLINK);
+				periods = 0;
+				break;
+			}
+
+			if (1 == gpio_read(POWER_PIN)) {
+				display_set_buf(oled_no_power, strlen(oled_no_power));
+				leds_set_mode(LEDS_RED_BLINK);
+				periods = 0;
 				break;
 			}
 
@@ -884,8 +893,8 @@ int main(int argc, char *argv[])
 				gpio_write(PHASE1_SW, GPIO_HIGH);
 				gpio_write(PHASE3_SW, GPIO_LOW);
 
-				if (print_watts()) { //changed
-					periods = 0;
+				if (print_watts() && periods) { //changed
+					periods = 1;
 					leds_set_mode(LEDS_BLUE);
 				} else if (periods++ > 600) { //1min
 					leds_set_mode(LEDS_BLUE_BLINK);
@@ -901,8 +910,8 @@ int main(int argc, char *argv[])
 				gpio_write(PHASE1_SW, GPIO_LOW);
 				gpio_write(PHASE3_SW, GPIO_HIGH);
 
-				if (print_watts()) { //changed
-					periods = 0;
+				if (print_watts() && periods) { //changed
+					periods = 1;
 					leds_set_mode(LEDS_BLUE);
 				} else if (periods++ > 600) { //1min
 					leds_set_mode(LEDS_BLUE_BLINK);
@@ -920,6 +929,7 @@ int main(int argc, char *argv[])
 
 				leds_set_mode(LEDS_GREEN);
 				print_watts();
+				periods = 0;
 				//display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
 
 				//@ on_rfid_card
@@ -931,6 +941,7 @@ int main(int argc, char *argv[])
 				gpio_write(PHASE1_SW, GPIO_LOW);
 				leds_set_mode(LEDS_RED_BLINK);
 				display_set_buf(oled_error_j1772, strlen(oled_error_j1772));
+				periods = 0;
 				//change_state(...); //TODO error condition
 			break;
 
@@ -1077,15 +1088,19 @@ int main(int argc, char *argv[])
 
 			}
 
+			if (periods++ > 300) { //TODO make configurable
+				leds_set_mode(LEDS_RED_BLINK);
+			}
+
 		break;
 
 		case st_charge_finish:
 			leds_set_mode(LEDS_GREEN);
-			display_set_buf(oled_charge_finished, strlen(oled_charge_finished)); //++show result
+			//display_set_buf(oled_charge_finished, strlen(oled_charge_finished));
 
-			if (periods++ > 20) {
+			//if (periods++ > 20) {
 				change_state(st_wait_rfid);
-			}
+			//}
 
 		break;
 

@@ -61,11 +61,6 @@ enum error_codes_t j1772_get_error(void)
 	return e_unknown;
 }
 
-void reset_watt_counter(void)
-{
-	last_captured = 0;
-}
-
 unsigned long int get_watt_counter(unsigned long int offset, int* changed)
 {
 	if (changed)
@@ -185,6 +180,7 @@ void* j1772_poll_thread(void *arg)
 	int ret;
 	ssize_t bytes_read;
 	int offset = 0;
+	int no_resp_cnt = 0;
 	int j1772_fd = open_port(J1772_DEV, J1772_BAUD);
 
 	if (j1772_fd == -1)
@@ -195,9 +191,11 @@ void* j1772_poll_thread(void *arg)
 		ret = read_port_no_request(j1772_fd, buf+offset, sizeof(buf)-offset, &bytes_read, J1772_WAIT_DELAY_MS);
 
 		if (ret <= 0) {
-			link_state = e_j1772_no_responce;
+			if (no_resp_cnt++ > 3)
+				link_state = e_j1772_no_responce;
 			continue;
 		} else {
+			no_resp_cnt = 0;
 			link_state = e_no_error;
 		}
 
