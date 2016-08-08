@@ -841,10 +841,13 @@ int main(int argc, char *argv[])
 			leds_set_mode(LEDS_GREEN_BLINK);
 			display_set_buf(oled_connect_cable, strlen(oled_connect_cable));
 
-			if (!is_door_open()) {
-
+			if (!is_door_open() && periods++ < 600) { //1 min timeout
 				socket_lock();
 				change_state(st_charge);
+
+			} else {
+				cs_session_set_finish_idtag(current_sess_id, "door_open_timeout");
+				change_state(st_rfid_ok_after_charge);
 			}
 
 		break;
@@ -885,8 +888,8 @@ int main(int argc, char *argv[])
 			case j1772_st_Z:	//is_door_open()
 				gpio_write(PHASE3_SW, GPIO_LOW);
 				gpio_write(PHASE1_SW, GPIO_LOW);
-				socket_unlock();
-				change_state(st_wait_door_close_after_charge);
+				//socket_unlock();
+				change_state(st_wait_door_close);
 			break;
 
 			case j1772_st_A:	//not connected, non j1772 vehicle
@@ -896,8 +899,16 @@ int main(int argc, char *argv[])
 				if (print_watts() && periods) { //changed
 					periods = 1;
 					leds_set_mode(LEDS_BLUE);
+
+				} else if (periods++ > 6000 && !get_wh()) { //10min timeout + no watts
+					gpio_write(PHASE3_SW, GPIO_LOW);
+					gpio_write(PHASE1_SW, GPIO_LOW);
+					cs_session_set_finish_idtag(current_sess_id, "no_act");
+					change_state(st_rfid_ok_after_charge);
+
 				} else if (periods++ > 600) { //1min
 					leds_set_mode(LEDS_BLUE_BLINK);
+
 				} else {
 					leds_set_mode(LEDS_BLUE);
 				}
@@ -913,8 +924,10 @@ int main(int argc, char *argv[])
 				if (print_watts() && periods) { //changed
 					periods = 1;
 					leds_set_mode(LEDS_BLUE);
+
 				} else if (periods++ > 600) { //1min
 					leds_set_mode(LEDS_BLUE_BLINK);
+
 				} else {
 					leds_set_mode(LEDS_BLUE);
 				}
@@ -966,6 +979,8 @@ int main(int argc, char *argv[])
 		case st_rfid_ok_after_charge: //st_stop_session
 
 			leds_set_mode(LEDS_GREEN_BLINK);
+			gpio_write(PHASE3_SW, GPIO_LOW);
+			gpio_write(PHASE1_SW, GPIO_LOW);
 
 			if (current_session && current_session->fin_idtag) {
 
@@ -974,6 +989,12 @@ int main(int argc, char *argv[])
 
 				else if (!strcmp(current_session->fin_idtag, "remote_stop"))
 					display_set_msg_utf8("Удаленная  остановка");
+
+				else if (!strcmp(current_session->fin_idtag, "door_open_timeout"))
+					;
+
+				else if (!strcmp(current_session->fin_idtag, "no_act"))
+					;
 
 				else
 					print_rfid_uid_s(current_session->fin_idtag);
@@ -984,9 +1005,6 @@ int main(int argc, char *argv[])
 			}
 
 			if (periods++ > 20) {
-
-				gpio_write(PHASE3_SW, GPIO_LOW);
-				gpio_write(PHASE1_SW, GPIO_LOW);
 
 				if (current_sess_id) {
 					syslog(LOG_INFO, "st_stop_session: destroy sesson %d", current_sess_id);

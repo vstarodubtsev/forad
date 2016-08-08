@@ -69,9 +69,9 @@ unsigned long int get_watt_counter(unsigned long int offset, int* changed)
 			*changed = 1;
 		else
 			*changed = 0;
-	}
 
-	last_captured = watt_counter;
+		last_captured = watt_counter;
+	}
 
 	if (offset > watt_counter)
 		return 0;
