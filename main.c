@@ -841,11 +841,12 @@ int main(int argc, char *argv[])
 			leds_set_mode(LEDS_GREEN_BLINK);
 			display_set_buf(oled_connect_cable, strlen(oled_connect_cable));
 
-			if (!is_door_open() && periods++ < 600) { //1 min timeout
+			if (!is_door_open()) {
 				socket_lock();
 				change_state(st_charge);
+			}
 
-			} else {
+			if (periods++ > 600) { //1 min timeout
 				cs_session_set_finish_idtag(current_sess_id, "door_open_timeout");
 				change_state(st_rfid_ok_after_charge);
 			}
