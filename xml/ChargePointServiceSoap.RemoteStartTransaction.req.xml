@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SOAP-ENV:Envelope
+  xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope"
+  xmlns:SOAP-ENC="http://www.w3.org/2003/05/soap-encoding"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:cp="urn://Ocpp/Cp/2015/10/"
+  xmlns:chan="http://schemas.microsoft.com/ws/2005/02/duplex"
+  xmlns:wsa5="http://www.w3.org/2005/08/addressing"
+  xmlns:cs="urn://Ocpp/Cs/2015/10/">
+ <SOAP-ENV:Header>
+  <cp:chargeBoxIdentity></cp:chargeBoxIdentity>
+ </SOAP-ENV:Header>
+ <SOAP-ENV:Body>
+   <cp:remoteStartTransactionRequest>
+    <cp:connectorId>0</cp:connectorId>
+    <cp:idTag></cp:idTag>
+    <cp:chargingProfile>
+     <cp:chargingProfileId>0</cp:chargingProfileId>
+     <cp:transactionId>0</cp:transactionId>
+     <cp:stackLevel>0</cp:stackLevel>
+     <cp:chargingProfilePurpose>ChargePointMaxProfile</cp:chargingProfilePurpose>
+     <cp:chargingProfileKind>Absolute</cp:chargingProfileKind>
+     <cp:recurrencyKind>Daily</cp:recurrencyKind>
+     <cp:validFrom>2018-06-01T00:05:37Z</cp:validFrom>
+     <cp:validTo>2018-06-01T00:05:37Z</cp:validTo>
+     <cp:chargingSchedule>
+      <cp:duration>0</cp:duration>
+      <cp:startSchedule>2018-06-01T00:05:37Z</cp:startSchedule>
+      <cp:chargingRateUnit>W</cp:chargingRateUnit>
+      <cp:chargingSchedulePeriod>
+       <cp:startPeriod>0</cp:startPeriod>
+       <cp:limit></cp:limit>
+       <cp:numberPhases>0</cp:numberPhases>
+      </cp:chargingSchedulePeriod>
+      <cp:chargingSchedulePeriod>
+       <cp:startPeriod>0</cp:startPeriod>
+       <cp:limit></cp:limit>
+       <cp:numberPhases>0</cp:numberPhases>
+      </cp:chargingSchedulePeriod>
+      <cp:minChargingRate></cp:minChargingRate>
+     </cp:chargingSchedule>
+    </cp:chargingProfile>
+   </cp:remoteStartTransactionRequest>
+
+ </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

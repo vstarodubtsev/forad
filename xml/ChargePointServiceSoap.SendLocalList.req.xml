@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SOAP-ENV:Envelope
+  xmlns:SOAP-ENV="http://www.w3.org/2003/05/soap-envelope"
+  xmlns:SOAP-ENC="http://www.w3.org/2003/05/soap-encoding"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:cp="urn://Ocpp/Cp/2015/10/"
+  xmlns:chan="http://schemas.microsoft.com/ws/2005/02/duplex"
+  xmlns:wsa5="http://www.w3.org/2005/08/addressing"
+  xmlns:cs="urn://Ocpp/Cs/2015/10/">
+ <SOAP-ENV:Header>
+  <cp:chargeBoxIdentity></cp:chargeBoxIdentity>
+ </SOAP-ENV:Header>
+ <SOAP-ENV:Body>
+   <cp:sendLocalListRequest>
+    <cp:listVersion>0</cp:listVersion>
+    <cp:localAuthorizationList>
+     <cp:idTag></cp:idTag>
+     <cp:idTagInfo>
+      <cp:status>Accepted</cp:status>
+      <cp:expiryDate>2018-06-01T00:05:37Z</cp:expiryDate>
+      <cp:parentIdTag></cp:parentIdTag>
+     </cp:idTagInfo>
+    </cp:localAuthorizationList>
+    <cp:localAuthorizationList>
+     <cp:idTag></cp:idTag>
+     <cp:idTagInfo>
+      <cp:status>Accepted</cp:status>
+      <cp:expiryDate>2018-06-01T00:05:37Z</cp:expiryDate>
+      <cp:parentIdTag></cp:parentIdTag>
+     </cp:idTagInfo>
+    </cp:localAuthorizationList>
+    <cp:updateType>Differential</cp:updateType>
+   </cp:sendLocalListRequest>
+
+ </SOAP-ENV:Body>
+</SOAP-ENV:Envelope>

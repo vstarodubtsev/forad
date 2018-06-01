@@ -1,0 +1,10 @@
+*.o
+*.a
+*.so
+*.obj
+*.log
+.stamp_*
+.br_filelist_after
+.br_filelist_before
+/forad
+*~
